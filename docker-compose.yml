@@ -1,7 +1,3 @@
-# Squelette de départ : images/versions à ajuster lors de l'intégration.
-# Profils : core (Membre 1+2), mlops (Membre 3), viz (Membre 3)
-# Lancer : docker compose --profile core up -d
-
 name: projet-bigdata-binance
 
 networks:
@@ -30,7 +26,7 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_LOG_RETENTION_HOURS: 168   # rétention = fenêtre de rejeu Kappa
+      KAFKA_LOG_RETENTION_HOURS: 168   
 
   minio:
     image: minio/minio:latest
