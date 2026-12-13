@@ -29,15 +29,19 @@ services:
       KAFKA_LOG_RETENTION_HOURS: 168   
 
   minio:
-    image: minio/minio:latest
+    # Image officielle minio/minio retirée de Docker Hub ; repli local Bitnami.
+    # L'entrypoint Bitnami n'expose pas la console : on lance le binaire directement.
+    image: bitnamilegacy/minio:latest
     profiles: ["core"]
     networks: [bigdata-net]
-    command: server /data --console-address ":9001"
+    user: "0:0"   # volume neuf : évite les erreurs de permission du user 1001
+    entrypoint: ["/opt/bitnami/minio/bin/minio"]
+    command: ["server", "--address", ":9000", "--console-address", ":9001", "/bitnami/minio/data"]
     ports: ["9000:9000", "9001:9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    volumes: [minio-data:/data]
+    volumes: [minio-data:/bitnami/minio/data]
 
   nifi:
     image: apache/nifi:1.25.0

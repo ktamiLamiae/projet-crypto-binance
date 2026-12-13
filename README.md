@@ -15,7 +15,8 @@ Commun : `contracts/`, `docker-compose.yml`, `docs/`.
 ```bash
 cp .env.example .env              # puis modifier les mots de passe
 pip install pandas numpy pyarrow
-python mocks/generate_mocks.py    # (re)génère les données factices
+python mocks/generate_silver_mock.py  # mock Silver (Membre 2), 50 000 lignes
+python mocks/generate_mocks.py        # mock Gold (Membre 3) — NE PAS relancer pour Silver
 docker compose --profile core up -d
 ```
 Développer sans attendre les autres : `USE_MOCKS=1` lit `mocks/*.parquet`.
