@@ -114,6 +114,8 @@ M3 avait ajouté `mlflow.spark.log_model` dans l'ancien `train_ml_model.py`, et 
   - entraînement et inférence avec les arguments M2 ;
   - suppression des `--packages` Delta 3.2.0 devenus inutiles.
 - Le DAG a été importé avec succès : `airflow tasks list binance_pipeline` retourne les 7 tâches.
+- DAG `binance_governance` ajouté (qualité → catalogue/lignage) ;
+- premier essai d'exécution Airflow bloqué : le Spark Thrift Server monopolisait les 12 cœurs du worker. Ajout de `spark.cores.max=2` au service Thrift, puis les deux DAGs ont été exécutés avec succès.
 
 ### 2.10. Mocks
 
@@ -138,12 +140,12 @@ Les mocks M2 (trades 50k, depth 9 928) ont été conservés. Les versions M3 des
 | Contrôles qualité | 24 PASS, 2 SKIPPED, 0 FAIL |
 | Catalogue / lignage | 15 datasets / 37 edges |
 | RBAC analyst | lecture Gold OK, Bronze et écriture refusés |
-| DAG Airflow governance | importé, 2 tâches |
+| `airflow dags test binance_governance` | SUCCESS (qualité + catalogue) |
+| `airflow dags test binance_pipeline` | SUCCESS (Gold → features → train → inférence) |
 
 Non testé de bout en bout :
 
 - NiFi réel → Kafka ;
-- Airflow exécution complète des DAGs ;
 - Superset/Grafana/Prometheus UI ;
 - MLflow logging effectif.
 

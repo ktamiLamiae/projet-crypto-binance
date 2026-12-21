@@ -127,6 +127,8 @@ services:
       - --conf
       - spark.sql.shuffle.partitions=8
       - --conf
+      - spark.cores.max=2
+      - --conf
       - spark.sql.hive.thriftServer.singleSession=true
       - --hiveconf
       - hive.server2.thrift.bind.host=0.0.0.0

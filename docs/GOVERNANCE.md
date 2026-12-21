@@ -273,7 +273,12 @@ run_data_quality → publish_catalog_and_lineage
 
 Fichier : `airflow/dags/governance_dag.py`.
 
-Le DAG est importé par Airflow (2 tâches visibles). Il est planifié quotidiennement à 02:00.
+Le DAG est planifié quotidiennement à 02:00. Il a été exécuté de bout en bout avec
+`airflow dags test` : les deux tâches sont passées en `SUCCESS`.
+
+Le DAG `binance_pipeline` (Gold → features → train → inférence) a également été
+exécuté avec succès via Airflow. Le Spark Thrift Server est limité à 2 cœurs
+(`spark.cores.max=2`) pour laisser des ressources aux jobs Airflow.
 
 ---
 
@@ -307,7 +312,7 @@ WHERE target LIKE 'gold.%';
 - RBAC créé et testé pour `analyst` ; les jobs locaux utilisent encore le compte root par simplicité.
 - TLS MinIO non activé en local.
 - Rétention : script VACUUM fourni ; planification Airflow à ajouter pour un usage réel.
-- Le DAG gouvernance n’a pas été exécuté de bout en bout dans cette session ; ses tâches sont validées via les scripts équivalents.
+- Les DAGs `binance_governance` et `binance_pipeline` ont été exécutés en mode mocks.
 
 ---
 

@@ -184,6 +184,31 @@ Cette étape correspond au périmètre M2 mis à jour : MLflow et Airflow sont l
 - `pyspark.ml.functions.vector_to_array` importe `pandas` : on a utilisé une UDF pour
   extraire la probabilité sans ajouter cette dépendance.
 
+### 2.5. Step 4 — intégration M1/M3 et gouvernance
+
+#### Intégration
+
+- fusion de `feature/bronze-silver-pipeline` (M1) et `feature/loubna-infrastructure` (M3) dans `integration/m1-m2-m3` ;
+- conservation de Spark 3.5.1, ajout des connecteurs Kafka ;
+- adaptation de Bronze/Silver au contrat M2 et à Delta ;
+- Airflow Dockerfile basé sur l'image Spark du projet ;
+- DAG M2 réécrit et DAG gouvernance ajouté ;
+- test réel Kafka → Bronze → Silver avec un trade, puis nettoyage.
+
+#### Gouvernance
+
+- catalogue de 15 datasets, lignage de 37 edges ;
+- 26 contrôles qualité ;
+- RBAC MinIO avec 5 comptes ;
+- PIA RGPD, politique de rétention, VACUUM ;
+- DAGs `binance_governance` et `binance_pipeline` exécutés avec succès dans Airflow.
+
+#### Cas qualité marquant
+
+Le contrôle `mock_silver_quote_consistent` a détecté 49 847 incohérences :
+le générateur calculait le notionnel avant d'arrondir prix et quantité.
+Correction du générateur, régénération des mocks, Gold et ML, puis contrôle à 0.
+
 ---
 
 ## 3. Problèmes rencontrés
@@ -557,6 +582,36 @@ Une image Spark « nue » n'est pas un environnement ML prêt à l'emploi.
 
 ---
 
+### 3.14. DAG Airflow bloqué par le Spark Thrift Server
+
+**Symptôme**
+
+`airflow dags test binance_governance` restait bloqué plus de 10 minutes.
+Le job `data_quality` était enregistré sur le master Spark mais aucun executor
+n'était lancé.
+
+**Cause**
+
+Le Spark Thrift Server occupait les 12 cœurs du worker (`Cores in use: 12 / 12`).
+Les jobs Airflow attendaient indéfiniment des ressources.
+
+**Solution**
+
+Ajout de `--conf spark.cores.max=2` au service `spark-thrift`, recréation du
+service, puis nouvelle exécution des DAGs.
+
+**Résultat**
+
+- `binance_governance` : SUCCESS ;
+- `binance_pipeline` : SUCCESS (Gold → features → entraînement → inférence).
+
+**Leçon**
+
+Un service permanent de type Thrift Server doit être limité en ressources pour
+ne pas affamer les jobs batch orchestrés.
+
+---
+
 ## 4. Ce que le dépôt contient aujourd'hui
 
 | Élément | État |
@@ -580,19 +635,24 @@ Une image Spark « nue » n'est pas un environnement ML prêt à l'emploi.
 | `PROJET_VUE_GENERALE.md` | rédigé |
 | `PROJET_EXPLICATION_DETAILLEE.md` | rédigé |
 | `RETOUR_EXPERIENCE.md` | ce document |
-| `nifi/` | vide |
-| `great_expectations/` | vide |
-| `airflow/dags/pipeline_dag.py` | squelette |
+| `nifi/NiFi_Flow.json` | template ConnectWebSocket → PublishKafka |
+| `great_expectations/gx_validation.py` | suite GX adaptée, optionnelle |
+| `airflow/dags/pipeline_dag.py` | DAG M2 testé (Gold → features → train → inférence) |
+| `airflow/dags/governance_dag.py` | DAG gouvernance testé (qualité → catalogue) |
+| `spark_jobs/data_quality.py` | 26 contrôles qualité |
+| `spark_jobs/publish_governance_catalog.py` | catalogue + lignage |
+| `spark_jobs/retention_vacuum.py` | VACUUM |
+| `governance/` | catalog, lineage, quality_rules, RBAC, PIA |
 | `build_features.py` | opérationnel |
 | `train_ml_model.py` | opérationnel (MLlib + évaluation + backtest) |
 | `batch_inference.py` | opérationnel |
 
 ### Git
 
-- branche : `main` ;
-- Step 1 commité dans `f25b554` ;
-- Step 2, Step 3 et la documentation sont dans le working tree (non commités au moment
-  de la rédaction) ;
+- branche : `integration/m1-m2-m3` ;
+- M2 commité dans `bac1956` / `fd0ff9d` (branche `feat/m2-gold-ml`) ;
+- intégration M1/M3 dans `60ec6d2` et `bcd8a74` ;
+- gouvernance dans `5d93aef` ;
 - `.env` n'est pas suivi ;
 - `mocks/silver_trades_legacy.parquet` n'est pas suivi.
 
@@ -602,27 +662,25 @@ Une image Spark « nue » n'est pas un environnement ML prêt à l'emploi.
 
 ### 5.1. Priorité haute
 
-1. Brancher NiFi → Kafka.
-2. Écrire Bronze streaming Kafka → Delta.
-3. Intégrer Great Expectations et la quarantaine.
-4. Finaliser Silver.
-5. Remplacer le mock depth par le depth Silver réel.
+1. Brancher NiFi réel → Kafka (template prêt, flux non lancé).
+2. Activer Great Expectations avec une image Python ≥ 3.10.
+3. Remplacer le mock depth par le depth Silver réel.
+4. Brancher les jobs sur les comptes RBAC au lieu du compte root.
+5. Optionnel : intégrer les archives data.binance.vision.
 
 ### 5.2. Priorité moyenne
 
 6. Volatilité réalisée sur rendements log.
 7. Bandes de Bollinger et backtest plus réaliste.
-8. Superset (M3).
-9. Intégration MLflow / Airflow (M3).
+8. Superset et dashboards.
+9. Intégration MLflow avec les scripts M2.
 
 ### 5.3. Priorité basse / gouvernance
 
-13. Airflow complet (M3).
-14. Prometheus + Grafana.
-15. RBAC MinIO.
-16. OpenMetadata / lignage.
-17. PIA RGPD.
-18. VACUUM et rétention.
+10. Dashboards Grafana / métriques Prometheus.
+11. Déployer OpenMetadata (le catalogue JSON est prêt).
+12. TLS MinIO, KMS/Vault, rotation des secrets.
+13. Planifier VACUUM dans Airflow.
 
 ---
 
@@ -636,7 +694,8 @@ Une image Spark « nue » n'est pas un environnement ML prêt à l'emploi.
 | Checkpoints réutilisés après overwrite | doublons | reset checkpoints avant reprocess |
 | Secrets dans Git | sécurité | `.env`, secrets Docker |
 | Image MinIO legacy | reproductibilité | épingler un tag, documenter |
-| Airflow `docker exec` | DAG non exécutable | SparkSubmitOperator ou socket Docker |
+| Thrift Server monopolise les cœurs Spark | jobs Airflow bloqués | `spark.cores.max=2` |
+| GX non installé (Python 3.8) | contrôles GX inactifs | règles Spark actives ; image Python ≥ 3.10 pour GX |
 | MLflow sans backend store | perte des runs | PostgreSQL + artefacts MinIO |
 
 ---
@@ -659,10 +718,11 @@ Une image Spark « nue » n'est pas un environnement ML prêt à l'emploi.
 
 ## 8. Conclusion
 
-Le projet n'est pas « fini » au sens de la chaîne complète, mais le **périmètre M2**
-est désormais exécuté et testé sur mock : Gold 1 min / 5 min / 1 h, carnet d'ordres,
-Thrift, features, MLlib, backtest et prédictions. La suite est l'ingestion réelle
-(NiFi/Kafka/Bronze/Silver) et l'intégration M3 (MLflow, Airflow, Superset, gouvernance).
+Le projet n'est pas « fini » au sens de la chaîne de production, mais le **périmètre M2**,
+l'**intégration M1/M3** et la **gouvernance** sont désormais exécutés et testés sur mock :
+Gold 1 min / 5 min / 1 h, carnet d'ordres, Thrift, features, MLlib, backtest, prédictions,
+Airflow, qualité, catalogue, lignage, RBAC et PIA. La suite est l'ingestion NiFi réelle,
+les dashboards Superset/Grafana et le branchement MLflow.
 
 L'expérience montre que les plus gros gains de temps viennent de :
 

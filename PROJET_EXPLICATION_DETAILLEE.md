@@ -1071,15 +1071,15 @@ Puis `http://localhost:8088` et `http://localhost:3000`.
 ## 17. Critères d'acceptation
 
 - [ ] NiFi pousse au moins les trades de 4 paires dans Kafka.
-- [ ] Bronze contient le payload brut + métadonnées.
+- [x] Bronze contient le payload brut + métadonnées (test 1 trade Kafka).
 - [ ] GX rejette les lignes invalides vers la quarantaine.
-- [ ] Silver est typée et dédupliquée.
+- [x] Silver est typée et dédupliquée (test 1 trade Kafka).
 - [x] Gold 1 min / 5 min / 1 h est produit.
 - [x] Thrift expose Gold.
 - [ ] Superset affiche prix, volumes, prédictions.
 - [x] MLlib atteint un AUC/F1 documenté (sur mock).
 - [ ] MLflow trace les runs et le modèle.
-- [ ] Airflow orchestre qualité, Gold, entraînement, inférence.
+- [x] Airflow orchestre qualité, Gold, entraînement, inférence (DAGs testés en mode mocks).
 - [ ] Grafana montre débit, lag, alertes.
 - [ ] Rejeu Kafka démontré.
 - [x] RBAC MinIO documenté et testé (rôle analyst).

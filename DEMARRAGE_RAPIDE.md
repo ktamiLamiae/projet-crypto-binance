@@ -183,6 +183,15 @@ governance.lineage         : 37 edges
 
 Documentation : [docs/GOVERNANCE.md](docs/GOVERNANCE.md).
 
+Exécution des DAGs Airflow (mode mocks) :
+
+```powershell
+docker exec projet-bigdata-binance-airflow-1 bash -lc `
+  "airflow dags test binance_governance 2026-12-21T02:00:00+00:00"
+docker exec projet-bigdata-binance-airflow-1 bash -lc `
+  "airflow dags test binance_pipeline 2026-12-21T03:00:00+00:00"
+```
+
 ---
 
 ## 6. Vérifier dans MinIO

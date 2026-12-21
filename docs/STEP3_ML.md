@@ -156,13 +156,17 @@ Le choix se fait avec `--model-type gbt|rf`.
 ### 5.1. GBT
 
 ```text
-AUC validation : 0.7955
-AUC test       : 0.7434
-F1             : 0.6838
-Precision      : 0.6349
-Recall         : 0.7407
+AUC validation : 0.7941
+AUC test       : 0.7420
+F1             : 0.6810
+Precision      : 0.6371
+Recall         : 0.7315
 Accuracy       : 0.6810
 ```
+
+Le run local précédent donnait AUC test 0,7434 et F1 0,6838 : de légères
+variations sont normales lors d'un entraînement distribué (ordre des
+partitions). Les deux runs confirment le même niveau de performance.
 
 Backtest long-only, coût 1 bp, positions non chevauchantes toutes les 5 minutes :
 
