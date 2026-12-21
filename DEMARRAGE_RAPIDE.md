@@ -192,6 +192,19 @@ docker exec projet-bigdata-binance-airflow-1 bash -lc `
   "airflow dags test binance_pipeline 2026-12-21T03:00:00+00:00"
 ```
 
+### 5e. Interfaces de démonstration
+
+| Interface | URL | Identifiants locaux |
+|---|---|---|
+| MinIO | http://localhost:9001 | minioadmin / minioadmin123 |
+| Spark UI | http://localhost:8081 | — |
+| Spark Thrift | localhost:10000 | — |
+| Airflow | http://localhost:8080 | admin (mot de passe généré au démarrage) |
+| MLflow | http://localhost:5000 | — |
+| Superset | http://localhost:8088 | admin / admin |
+| Grafana | http://localhost:3000 | admin / admin |
+| Prometheus | http://localhost:9090 | — |
+
 ---
 
 ## 6. Vérifier dans MinIO

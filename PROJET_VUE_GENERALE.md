@@ -427,6 +427,10 @@ aux mocks et aux contrats de données.
 - contrôles qualité Spark historisés dans `governance.quality_results` ;
 - RBAC MinIO et PIA RGPD documentée ;
 - rétention et VACUUM Delta ;
+- orchestration Airflow testée (pipeline M2 + gouvernance) ;
+- MLflow : runs et modèle `binance_direction_gbt` enregistrés ;
+- Superset : connexion Thrift, dataset et dashboard initial ;
+- Prometheus + cAdvisor + Kafka Exporter + dashboard Grafana ;
 - validation par requêtes Spark SQL ;
 - documentation de démarrage et de dépannage.
 
@@ -435,15 +439,14 @@ aux mocks et aux contrats de données.
 - NiFi + Kafka (ingestion réelle) ;
 - Bronze et Silver réels ;
 - Great Expectations ;
-- intégration MLflow et Airflow côté M3 ;
-- Airflow complet ;
-- Superset ;
-- Prometheus + Grafana ;
+- NiFi réellement connecté au WebSocket Binance ;
+- validation visuelle complète des dashboards Superset/Grafana ;
+- alertes Prometheus et métriques JMX Spark ;
 - OpenMetadata complet (le catalogue local est exportable) ;
 - activation de GX dans l’image Spark.
 
-Autrement dit : **le périmètre M2 (Gold, Cube, ML, backtest, inférence) fonctionne sur
-les mocks ; l'ingestion réelle et les briques M3 restent à intégrer.**
+Autrement dit : **le périmètre M2, l'intégration M3 et la gouvernance fonctionnent sur
+les mocks ; l'ingestion NiFi réelle et les dashboards complets restent à finaliser.**
 
 ---
 

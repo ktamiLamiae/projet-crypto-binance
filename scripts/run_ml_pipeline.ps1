@@ -6,7 +6,8 @@ param(
     [ValidateSet("gbt", "rf")]
     [string]$ModelType = "gbt",
     [string]$ModelVersion = "gbt_v1",
-    [double]$CostBps = 1.0
+    [double]$CostBps = 1.0,
+    [switch]$UseRbac
 )
 
 $ErrorActionPreference = "Stop"
@@ -21,6 +22,11 @@ Get-Content ".env" | ForEach-Object {
 }
 $user = $envVars["MINIO_ROOT_USER"]
 $pass = $envVars["MINIO_ROOT_PASSWORD"]
+if ($UseRbac) {
+    $user = "mlops"
+    $pass = $envVars["MINIO_RBAC_ML_PASSWORD"]
+    if (-not $pass) { throw "MINIO_RBAC_ML_PASSWORD absent de .env" }
+}
 $network = (docker network ls --filter "name=bigdata-net" --format "{{.Name}}" | Select-Object -First 1)
 if (-not $network) { throw "Réseau bigdata-net introuvable : lance docker compose d'abord" }
 

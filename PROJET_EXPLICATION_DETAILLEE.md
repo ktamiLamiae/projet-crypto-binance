@@ -811,16 +811,17 @@ Le compose utilise `command: standalone`. En pratique :
 | CPU/RAM | node-exporter | dimensionnement |
 | Taux d'erreurs GX | logs / métriques | qualité |
 
-### 11.2. Prometheus
+### 11.2. Prometheus — implémentation actuelle
 
-Le compose ne contient pas Prometheus. Ajouter :
+Sont déployés :
 
 - `prometheus` (port 9090) ;
-- `kafka-exporter` (lag par consumer group) ;
-- `node-exporter` (machine) ;
-- `spark` : activer `PrometheusServlet` ou un JMX exporter ;
-- NiFi : reporter de métriques ou JMX exporter ;
-- Grafana : datasource Prometheus provisionnée.
+- `cadvisor` (métriques conteneurs) ;
+- `kafka-exporter` (brokers, partitions, lag par consumer group) ;
+- `grafana` avec datasource Prometheus et dashboard `binance-platform` provisionnés.
+
+Restent à ajouter : `node-exporter`, métriques JMX Spark/NiFi, `kafka-exporter` pour
+les offsets Spark Structured Streaming (pas de consumer group classique).
 
 ### 11.3. Alertes
 
@@ -1042,7 +1043,7 @@ Puis `http://localhost:8088` et `http://localhost:3000`.
 6. [FAIT] Gold 1 min / 5 min / 1 h.
 7. [FAIT] Carnet d'ordres / spread / imbalance sur mock depth.
 8. [FAIT] Spark Thrift Server.
-9. [RESTE] Superset connecté à Thrift, côté M3.
+9. [FAIT] Superset connecté à Thrift, dataset + chart + dashboard initial ; [RESTE] dashboards métier complets.
 10. [RESTE] Volatilité réalisée sur rendements log.
 
 ### Priorité 3 — ML
@@ -1050,14 +1051,14 @@ Puis `http://localhost:8088` et `http://localhost:3000`.
 11. [FAIT] Features ML (hors Bollinger).
 12. [FAIT] Split chronologique.
 13. [FAIT] MLlib GBT/RF + évaluation + backtest.
-14. [RESTE] Intégration MLflow et Airflow (M3).
+14. [FAIT] MLflow (runs + Model Registry) et DAGs Airflow testés.
 15. [FAIT] Inférence vers `gold.ml_predictions`.
 
 ### Priorité 4 — orchestration et exploitation
 
-16. Airflow (vrais opérateurs).
-17. Prometheus + Grafana.
-18. Alertes.
+16. [FAIT] Airflow (SparkSubmitOperator, DAGs testés).
+17. [FAIT] Prometheus + Grafana + cAdvisor + Kafka Exporter, dashboard provisionné.
+18. [RESTE] Alertes Prometheus/Alertmanager et métriques JMX Spark.
 
 ### Priorité 5 — gouvernance
 
@@ -1078,7 +1079,7 @@ Puis `http://localhost:8088` et `http://localhost:3000`.
 - [x] Thrift expose Gold.
 - [ ] Superset affiche prix, volumes, prédictions.
 - [x] MLlib atteint un AUC/F1 documenté (sur mock).
-- [ ] MLflow trace les runs et le modèle.
+- [x] MLflow trace les runs et le modèle (modèle `binance_direction_gbt` enregistré).
 - [x] Airflow orchestre qualité, Gold, entraînement, inférence (DAGs testés en mode mocks).
 - [ ] Grafana montre débit, lag, alertes.
 - [ ] Rejeu Kafka démontré.
@@ -1100,7 +1101,8 @@ Le projet combine plusieurs métiers :
 - visualisation ;
 - gouvernance.
 
-Le périmètre M2 est désormais exécuté sur mock : **Gold 1 min / 5 min / 1 h → Thrift →
-features → MLlib/backtest → prédictions**. Le reste à faire prioritaire est
-l'ingestion réelle (NiFi → Kafka → Bronze → Silver), puis l'intégration M3
-(MLflow, Airflow, Superset) et la gouvernance.
+Le périmètre M2 est exécuté sur mock : **Gold 1 min / 5 min / 1 h → Thrift →
+features → MLlib/backtest → prédictions**. L'intégration M1/M3 et la gouvernance
+sont en place : Airflow, MLflow, Superset, Prometheus/Grafana, qualité, catalogue,
+lignage, RBAC et PIA. Restent principalement l'ingestion NiFi réelle, des dashboards
+plus complets, l'activation de GX, OpenMetadata et le durcissement TLS/KMS.

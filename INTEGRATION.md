@@ -141,13 +141,16 @@ Les mocks M2 (trades 50k, depth 9 928) ont été conservés. Les versions M3 des
 | Catalogue / lignage | 15 datasets / 37 edges |
 | RBAC analyst | lecture Gold OK, Bronze et écriture refusés |
 | `airflow dags test binance_governance` | SUCCESS (qualité + catalogue) |
-| `airflow dags test binance_pipeline` | SUCCESS (Gold → features → train → inférence) |
+| `airflow dags test binance_pipeline` | SUCCESS (Gold → features → train → MLflow → inférence) |
+| MLflow `log_mlflow` | run créé + modèle `binance_direction_gbt` enregistré (READY) |
+| RBAC `etl` / `mlops` | Gold et pipeline ML exécutés avec les comptes techniques |
+| Prometheus + cAdvisor + Kafka Exporter | cibles 3/3 UP, dashboard Grafana provisionné |
+| Superset | connexion Spark Thrift testée OK, dataset + chart + dashboard créés |
 
 Non testé de bout en bout :
 
 - NiFi réel → Kafka ;
-- Superset/Grafana/Prometheus UI ;
-- MLflow logging effectif.
+- validation visuelle complète des dashboards dans un navigateur ;
 
 Le trade de test injecté dans Kafka a été supprimé après validation : le topic
 `binance.trades.raw` a été recréé vide et les tables Bronze/Silver/quarantaine

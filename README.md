@@ -79,6 +79,9 @@ Documentation :
 - [Sécurité](docs/SECURITY.md)
 - [Politique de rétention](docs/RETENTION_POLICY.md)
 - [Lignage](docs/DATA_LINEAGE.md)
+- [MLflow : suivi et Model Registry](docs/MLFLOW.md)
+- [Monitoring Prometheus / Grafana](docs/MONITORING.md)
+- [Superset : cube analytique et dashboard](docs/SUPERSET.md)
 
 ## Règles Git
 - `main` = stable (démo). Jamais de push direct : une branche par tâche (`feat/m1-nifi`, `feat/m2-gold`, `feat/m3-airflow`) + Pull Request relue par un autre membre.

@@ -226,24 +226,24 @@ Résultat : 333 lignes, 50 000 trades agrégés.
 
 ---
 
-## 4. Technologies prévues mais pas encore utilisées
+## 4. Technologies intégrées et points restants
 
-Ces briques sont dans l'architecture cible, mais **elles n'ont pas encore été exécutées** dans le cadre des Step 1 et Step 2 :
+État après l'intégration M1/M2/M3 :
 
 | Technologie | Rôle futur | Statut |
 |---|---|---|
-| **Apache NiFi** | Ingestion WebSocket Binance → Kafka | Non démarré |
-| **Apache Kafka** | Buffer temps réel, rétention 7 jours | Non démarré |
-| **Great Expectations** | Qualité Silver, quarantaine | Non intégré |
-| **Apache Airflow** | Orchestration qualité / Gold / ML | DAG squelette, non exécuté |
-| **MLflow** | Suivi des expériences et modèles | Service déclaré, non démarré |
-| **Apache Superset** | Dashboards BI | Non démarré |
-| **Grafana + Prometheus** | Monitoring temps réel | Non démarrés |
+| **Apache NiFi** | Ingestion WebSocket Binance → Kafka | Template créé, flux non lancé |
+| **Apache Kafka** | Buffer temps réel, rétention 7 jours | Démarré ; connecteur Bronze testé avec 1 message |
+| **Great Expectations** | Qualité Silver, quarantaine | Code prêt, non actif (Python 3.8) |
+| **Apache Airflow** | Orchestration qualité / Gold / ML | DAGs testés avec succès |
+| **MLflow** | Suivi des expériences et modèles | Runs + modèle enregistrés |
+| **Apache Superset** | Dashboards BI | Connexion, dataset, chart et dashboard créés |
+| **Grafana + Prometheus** | Monitoring temps réel | Démarrés, dashboard provisionné |
 
 Il faut donc distinguer :
 
-- **technologies réellement validées** : Docker, Spark, Delta, MinIO, S3A, Python, Pandas, NumPy, PyArrow, Parquet, PowerShell, Spark SQL, Spark Thrift Server, Spark MLlib ;
-- **technologies cibles** : Kafka, NiFi, Airflow, MLflow, Superset, Grafana, Prometheus, Great Expectations.
+- **technologies réellement validées** : Docker, Spark, Delta, MinIO, S3A, Python, Pandas, NumPy, PyArrow, Parquet, PowerShell, Spark SQL, Spark Thrift Server, Spark MLlib, Kafka (test Bronze), Airflow, MLflow, Superset (API), Prometheus/Grafana, cAdvisor, Kafka Exporter ;
+- **technologies cibles restantes** : NiFi (flux réel), Great Expectations actif, OpenMetadata, Alertmanager, TLS/KMS.
 
 ---
 
@@ -282,15 +282,15 @@ Le projet doit tourner sur un laptop :
 
 ## 6. Limites actuelles
 
-- **Pas de cluster Spark réel** pour les tests : `local[2]` dans un conteneur one-shot.
-- **Jars téléchargés à chaque `spark-submit`** sans volume Ivy persistant ; le script `run_gold.ps1` utilise un volume `spark-ivy` pour atténuer ce coût.
+- **Pas de cluster Spark réel** pour tous les tests : `local[2]` dans des conteneurs one-shot, cluster standalone pour Airflow et Thrift.
+- **Image Spark personnalisée** : les jars Delta/S3A/Kafka/MLflow sont désormais intégrés à `lakehouse-spark:3.5.1` (plus de téléchargement à chaque run).
 - **MinIO** utilise une image de repli Bitnami, car l'image officielle n'est plus disponible sur Docker Hub.
 - **Pas de metastore Hive** : les tables sont référencées par chemin, pas par nom catalogué.
-- **Pas de Thrift Server** : le cube SQL n'est pas encore exposé.
-- **Pas de monitoring** : aucune métrique Prometheus/Grafana pour l'instant.
+- **Metastore Hive non configuré** : les tables Delta sont référencées par chemin.
+- **Monitoring** : cAdvisor + Kafka Exporter + Prometheus/Grafana, sans métriques JMX Spark ni alertes.
 
 ---
 
 ## 7. Résumé en une phrase
 
-Le projet utilise **Spark 3.5.1 + Delta Lake 3.1.0 + MinIO via S3A**, orchestrés par **Docker Compose**, avec **Python/PyArrow** pour produire un mock conforme et **PowerShell** pour automatiser les opérations ; Kafka, NiFi, Airflow, MLflow, Thrift, Superset et Grafana restent à intégrer.
+Le projet utilise **Spark 3.5.1 + Delta Lake 3.1.0 + MinIO via S3A**, orchestrés par **Docker Compose**, avec Kafka, NiFi (template), Airflow, MLflow, Superset, Prometheus/Grafana et un catalogue de gouvernance ; les principaux flux sont testés sur mocks et un message Kafka réel a traversé Bronze/Silver.

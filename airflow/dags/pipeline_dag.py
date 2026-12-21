@@ -104,6 +104,21 @@ with DAG(
         conf=SPARK_CONF,
     )
 
+    log_model = SparkSubmitOperator(
+        task_id="log_mlflow",
+        application="/opt/spark_jobs/log_mlflow.py",
+        application_args=[
+            "--tracking-uri", "http://mlflow:5000",
+            "--metrics-table", "s3a://lakehouse/gold/ml_runs",
+            "--model-path", MODEL_PATH,
+            "--model-version", MODEL_VERSION,
+            "--registered-model", "binance_direction_gbt",
+        ],
+        conn_id="spark_default",
+        deploy_mode="client",
+        conf=SPARK_CONF,
+    )
+
     infer = SparkSubmitOperator(
         task_id="batch_inference",
         application="/opt/spark_jobs/batch_inference.py",
@@ -119,4 +134,4 @@ with DAG(
 
     select_mode >> [skip_bronze, bronze_silver]
     [skip_bronze, bronze_silver] >> gold
-    gold >> features >> train >> infer
+    gold >> features >> train >> log_model >> infer

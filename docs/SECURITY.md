@@ -55,6 +55,27 @@ Avec le compte `analyst` :
 
 Cela confirme que la politique est réellement appliquée par MinIO, et pas seulement déclarée.
 
+Avec les comptes techniques, les scripts savent maintenant utiliser le RBAC :
+
+```powershell
+# Gold avec le compte etl
+powershell.exe -File scripts\run_gold.ps1 -Mode reprocess `
+  -InputPath s3a://lakehouse/mock/silver/trades `
+  -DepthPath s3a://lakehouse/mock/silver/depth -UseRbac
+
+# Features + ML + inférence avec le compte mlops
+powershell.exe -File scripts\run_ml_pipeline.ps1 -UseRbac
+```
+
+Tests effectués :
+
+- `etl` : Gold 1 min / 5 min / 1 h recalculé sans erreur ;
+- `mlops` : features, entraînement, modèle, runs et prédictions écrits sans erreur.
+
+Les warnings `AccessDenied: gold/` émis par Spark lors des overwrites concernent
+un marqueur de préfixe et n'empêchent pas les écritures dans les sous-préfixes
+autorisés.
+
 ### 2.4. Compte root
 
 Le compte `MINIO_ROOT_USER` reste utilisé par les scripts locaux M2 et par les conteneurs Spark.  

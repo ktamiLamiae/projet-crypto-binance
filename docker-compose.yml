@@ -11,6 +11,7 @@ volumes:
   grafana-data:
   superset-data:
   model-data:
+  mlflow-data:
 
 services:
 
@@ -143,9 +144,15 @@ services:
     image: ghcr.io/mlflow/mlflow:v2.14.1
     profiles: ["mlops"]
     networks: [bigdata-net]
-    command: mlflow server --host 0.0.0.0 --port 5000
+    user: "50000:0"
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root /mlflow/artifacts
     ports:
       - "${MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - mlflow-data:/mlflow
 
   airflow:
     build:
@@ -170,6 +177,7 @@ services:
       - ./mocks:/opt/mocks
       - ./governance:/opt/governance:ro
       - model-data:/models
+      - mlflow-data:/mlflow
 
   # ---------- VISUALISATION ----------
 
@@ -180,7 +188,8 @@ services:
     ports:
       - "${SUPERSET_PORT:-8088}:8088"
     environment:
-      SUPERSET_SECRET_KEY: change_me_in_env
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+      SUPERSET_LOAD_EXAMPLES: "no"
     volumes:
       - superset-data:/app/superset_home
 
@@ -192,6 +201,8 @@ services:
       - "${GRAFANA_PORT:-3000}:3000"
     volumes:
       - grafana-data:/var/lib/grafana
+      - ./dashboards/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards/grafana/dashboards:/var/lib/grafana/dashboards:ro
 
   prometheus:
     image: prom/prometheus:v2.53.0
@@ -215,3 +226,10 @@ services:
       - /var/lib/docker:/var/lib/docker:ro
       - /dev/disk:/dev/disk:ro
     privileged: true
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.7.0
+    profiles: ["viz"]
+    networks: [bigdata-net]
+    command: ["--kafka.server=kafka:9092", "--kafka.version=3.7.0"]
+    ports: ["9308:9308"]

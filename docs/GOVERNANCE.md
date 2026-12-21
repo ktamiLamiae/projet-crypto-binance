@@ -208,6 +208,13 @@ Test effectué :
 - `analyst` ne peut pas lister `bronze/` ;
 - `analyst` ne peut pas écrire dans `gold/`.
 
+Les scripts M2 acceptent `-UseRbac` :
+
+- `run_gold.ps1 -UseRbac` utilise le compte `etl` ;
+- `run_ml_pipeline.ps1 -UseRbac` utilise le compte `mlops`.
+
+Les deux parcours ont été exécutés avec succès.
+
 Détails et recommandations : [SECURITY.md](SECURITY.md).
 
 ---
@@ -276,7 +283,7 @@ Fichier : `airflow/dags/governance_dag.py`.
 Le DAG est planifié quotidiennement à 02:00. Il a été exécuté de bout en bout avec
 `airflow dags test` : les deux tâches sont passées en `SUCCESS`.
 
-Le DAG `binance_pipeline` (Gold → features → train → inférence) a également été
+Le DAG `binance_pipeline` (Gold → features → train → MLflow → inférence) a également été
 exécuté avec succès via Airflow. Le Spark Thrift Server est limité à 2 cœurs
 (`spark.cores.max=2`) pour laisser des ressources aux jobs Airflow.
 

@@ -209,6 +209,19 @@ Le contrôle `mock_silver_quote_consistent` a détecté 49 847 incohérences :
 le générateur calculait le notionnel avant d'arrondir prix et quantité.
 Correction du générateur, régénération des mocks, Gold et ML, puis contrôle à 0.
 
+### 2.6. Step 5 — MLOps, Superset et monitoring
+
+- MLflow persistant (SQLite + volume d'artefacts) : `spark_jobs/log_mlflow.py` enregistre
+  le dernier run et le modèle `binance_direction_gbt` dans le Model Registry ;
+- tâche `log_mlflow` ajoutée au DAG `binance_pipeline` ;
+- RBAC utilisé pour les scripts M2 (`-UseRbac`) : Gold avec `etl`, ML avec `mlops` ;
+- Superset : base Superset initialisée, connexion Spark Thrift, dataset virtuel Gold 5 min,
+  chart et dashboard `Binance - Gold et predictions` ;
+- Prometheus + cAdvisor + Kafka Exporter + Grafana : dashboard `binance-platform` provisionné ;
+- DAGs Airflow : `binance_governance` et `binance_pipeline` exécutés avec succès.
+
+Les difficultés associées sont décrites aux sections 3.14 à 3.17.
+
 ---
 
 ## 3. Problèmes rencontrés
@@ -603,12 +616,96 @@ service, puis nouvelle exécution des DAGs.
 **Résultat**
 
 - `binance_governance` : SUCCESS ;
-- `binance_pipeline` : SUCCESS (Gold → features → entraînement → inférence).
+- `binance_pipeline` : SUCCESS (Gold → features → entraînement → MLflow → inférence).
 
 **Leçon**
 
 Un service permanent de type Thrift Server doit être limité en ressources pour
 ne pas affamer les jobs batch orchestrés.
+
+---
+
+### 3.15. MLflow : PermissionError sur `/mlflow`
+
+**Symptôme**
+
+`mlflow.spark.log_model` échouait avec :
+
+```text
+PermissionError: [Errno 13] Permission denied: '/mlflow/artifacts/...'
+```
+
+**Cause**
+
+Le serveur MLflow tournait en root et créait les artefacts root, tandis que la
+tâche Airflow tournait avec l'UID 50000 et le même volume monté.
+
+**Solution**
+
+- exécuter MLflow avec `user: "50000:0"` ;
+- chown du volume `mlflow-data` vers `50000:0` ;
+- partager le volume `/mlflow` entre MLflow et Airflow.
+
+**Résultat**
+
+Le modèle `binance_direction_gbt` est enregistré dans le Model Registry et les
+versions sont créées.
+
+---
+
+### 3.16. RBAC mlops : écriture du modèle refusée
+
+**Symptôme**
+
+Le pipeline ML avec `-UseRbac` échouait à la sauvegarde du modèle :
+
+```text
+AmazonS3Exception: Forbidden (403) ... s3a://lakehouse/models/gbt_v1
+```
+
+**Cause**
+
+La politique `ml-rw` autorisait `PutObject`/`DeleteObject` sur `models/*` mais
+pas `GetObject` ; Spark vérifie l'existence du chemin avant d'écrire.
+
+**Solution**
+
+Ajouter `arn:aws:s3:::lakehouse/models/*` à `s3:GetObject` dans `ml-rw.json`,
+puis recréer la politique.
+
+**Résultat**
+
+`run_ml_pipeline.ps1 -UseRbac` écrit features, modèle, runs et prédictions avec
+le compte `mlops`.
+
+---
+
+### 3.17. Superset API : jeton CSRF manquant
+
+**Symptôme**
+
+La création de la connexion Spark Thrift via l'API renvoyait :
+
+```text
+The CSRF session token is missing
+```
+
+**Cause**
+
+Le jeton CSRF est lié à la session Flask ; il faut conserver le cookie de
+session entre le login et l'appel API.
+
+**Solution**
+
+Utiliser une `WebSession` PowerShell pour le login, récupérer
+`/api/v1/security/csrf_token/` avec cette session, puis envoyer l'en-tête
+`X-CSRFToken`.
+
+**Résultat**
+
+- connexion Superset → Spark Thrift : OK ;
+- dataset virtuel Gold 5 min créé ;
+- chart et dashboard créés.
 
 ---
 
@@ -637,8 +734,12 @@ ne pas affamer les jobs batch orchestrés.
 | `RETOUR_EXPERIENCE.md` | ce document |
 | `nifi/NiFi_Flow.json` | template ConnectWebSocket → PublishKafka |
 | `great_expectations/gx_validation.py` | suite GX adaptée, optionnelle |
-| `airflow/dags/pipeline_dag.py` | DAG M2 testé (Gold → features → train → inférence) |
+| `airflow/dags/pipeline_dag.py` | DAG testé (Gold → features → train → MLflow → inférence) |
 | `airflow/dags/governance_dag.py` | DAG gouvernance testé (qualité → catalogue) |
+| `airflow/dags/retention_dag.py` | DAG manuel VACUUM |
+| `spark_jobs/log_mlflow.py` | run MLflow + Model Registry |
+| `docs/MLFLOW.md`, `docs/SUPERSET.md`, `docs/MONITORING.md` | documentation MLOps/BI/monitoring |
+| `dashboards/grafana/` | provisioning Grafana + dashboard |
 | `spark_jobs/data_quality.py` | 26 contrôles qualité |
 | `spark_jobs/publish_governance_catalog.py` | catalogue + lignage |
 | `spark_jobs/retention_vacuum.py` | VACUUM |

@@ -26,4 +26,7 @@ RUN set -eux; \
 # PySpark MLlib a besoin de numpy côté driver Python.
 RUN pip3 install --no-cache-dir numpy==1.24.4
 
+# MLflow pour l'interface M3 (tracking + Model Registry).
+RUN pip3 install --no-cache-dir "mlflow==2.14.1"
+
 USER spark
