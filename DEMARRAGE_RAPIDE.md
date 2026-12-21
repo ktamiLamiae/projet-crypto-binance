@@ -166,6 +166,23 @@ gold.ml_runs        : métriques du run
 gold.ml_predictions : 1 600 lignes
 ```
 
+### 5d. Gouvernance (qualité, catalogue, lignage, RBAC)
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_governance.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup_minio_rbac.ps1
+```
+
+Résultats :
+
+```text
+governance.quality_results : 24 PASS, 2 SKIPPED, 0 FAIL
+governance.catalog         : 15 datasets
+governance.lineage         : 37 edges
+```
+
+Documentation : [docs/GOVERNANCE.md](docs/GOVERNANCE.md).
+
 ---
 
 ## 6. Vérifier dans MinIO

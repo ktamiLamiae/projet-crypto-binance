@@ -26,6 +26,7 @@
 | MLflow | M3 | service conservé |
 | Prometheus + cAdvisor | M3 | services conservés |
 | Superset / Grafana | M2/M3 | services conservés, pas testés de bout en bout |
+| Governance (qualité, catalogue, lignage, RBAC, RGPD) | M2/M3 | ajoutée, testée sur le mock |
 
 ---
 
@@ -134,11 +135,15 @@ Les mocks M2 (trades 50k, depth 9 928) ont été conservés. Les versions M3 des
 | Prédictions | 1 600 lignes |
 | Kafka → Bronze (1 trade test) | OK, écriture Delta |
 | Bronze → Silver (même trade) | OK, schéma M2 respecté |
+| Contrôles qualité | 24 PASS, 2 SKIPPED, 0 FAIL |
+| Catalogue / lignage | 15 datasets / 37 edges |
+| RBAC analyst | lecture Gold OK, Bronze et écriture refusés |
+| DAG Airflow governance | importé, 2 tâches |
 
 Non testé de bout en bout :
 
 - NiFi réel → Kafka ;
-- Airflow exécution complète du DAG ;
+- Airflow exécution complète des DAGs ;
 - Superset/Grafana/Prometheus UI ;
 - MLflow logging effectif.
 
@@ -204,3 +209,4 @@ docker compose --profile mlops up -d airflow mlflow
 - GX n'est pas actif dans l'image Spark actuelle.
 - Les flux NiFi/Kafka n'ont pas été démarrés pour un test complet.
 - Les branches M1 et M3 restent disponibles pour comparaison ; l'intégration est dans `integration/m1-m2-m3`.
+- La gouvernance est implémentée en mode catalogue JSON/Delta + contrôles Spark ; OpenMetadata n'est pas déployé et GX n'est pas actif dans l'image Spark actuelle.

@@ -1,0 +1,19 @@
+{
+  "policy_version": "1.0",
+  "description": "Politique de rétention locale : les fichiers Delta supprimés sont purgés après la fenêtre indiquée. Kafka conserve 7 jours.",
+  "tables": [
+    {"id": "mock.silver.trades", "path": "s3a://lakehouse/mock/silver/trades", "retention_hours": 2160},
+    {"id": "mock.silver.depth", "path": "s3a://lakehouse/mock/silver/depth", "retention_hours": 2160},
+    {"id": "bronze.trades", "path": "s3a://lakehouse/bronze/trades", "retention_hours": 720},
+    {"id": "silver.trades", "path": "s3a://lakehouse/silver/trades", "retention_hours": 2160},
+    {"id": "silver.depth", "path": "s3a://lakehouse/silver/depth", "retention_hours": 720},
+    {"id": "quarantine.trades", "path": "s3a://lakehouse/quarantine/trades", "retention_hours": 720},
+    {"id": "gold.market_metrics_1m", "path": "s3a://lakehouse/gold/market_metrics_1m", "retention_hours": 8760},
+    {"id": "gold.market_metrics_5m", "path": "s3a://lakehouse/gold/market_metrics_5m", "retention_hours": 8760},
+    {"id": "gold.market_metrics_1h", "path": "s3a://lakehouse/gold/market_metrics_1h", "retention_hours": 8760},
+    {"id": "gold.ml_features_1m", "path": "s3a://lakehouse/gold/ml_features_1m", "retention_hours": 8760},
+    {"id": "gold.ml_runs", "path": "s3a://lakehouse/gold/ml_runs", "retention_hours": 17520},
+    {"id": "gold.ml_predictions", "path": "s3a://lakehouse/gold/ml_predictions", "retention_hours": 8760},
+    {"id": "governance.quality_results", "path": "s3a://lakehouse/governance/quality_results", "retention_hours": 17520}
+  ]
+}

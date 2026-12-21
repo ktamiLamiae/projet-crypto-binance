@@ -36,6 +36,7 @@ Tout tourne localement via **Docker Compose**. Les données ne quittent pas la m
 | **PySpark** | 3.5.1 | API Python de Spark | Productivité ; le projet est en Python | `spark_jobs/*.py` |
 | **Delta Lake** | 3.1.0 | Format de table ACID | Transactions, schéma, time travel, rejeu Kappa | Silver, Gold |
 | **MinIO** | Bitnami legacy 2025.5.24 | Stockage objet S3 local | Compatible API S3, léger, pas de cloud | Bucket `lakehouse` |
+| **MinIO IAM / RBAC** | politiques JSON | Séparation des rôles | Ingestion, ETL, ML, analyste, audit | `governance/minio/` |
 | **Hadoop AWS / S3A** | 3.3.4 | Connecteur Spark → MinIO | Spark ne parle pas nativement à MinIO | `common.py`, jobs |
 | **AWS Java SDK Bundle** | 1.12.262 | Dépendance du connecteur S3A | Fournit les classes AWS utilisées par `hadoop-aws` | Jars Spark |
 | **Python** | 3.14 (local) | Génération du mock, scripts | Simplicité pour produire des données réalistes | `mocks/generate_silver_mock.py` |

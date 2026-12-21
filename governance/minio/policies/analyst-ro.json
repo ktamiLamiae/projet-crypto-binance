@@ -1,0 +1,24 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetBucketLocation"],
+      "Resource": ["arn:aws:s3:::lakehouse"]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": ["arn:aws:s3:::lakehouse"],
+      "Condition": {"StringLike": {"s3:prefix": ["gold*", "governance/quality_results*"]}}
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": [
+        "arn:aws:s3:::lakehouse/gold/*",
+        "arn:aws:s3:::lakehouse/governance/quality_results/*"
+      ]
+    }
+  ]
+}

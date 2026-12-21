@@ -82,6 +82,10 @@ def generate(rows: int = 50_000, seed: int = 42) -> pa.Table:
 
         # volumes log-normaux autour d'une médiane propre à chaque paire
         quantity = rng.lognormal(mean=np.log(qty_median), sigma=0.9, size=n)
+        # Arrondir AVANT de calculer quote_volume pour que le notionnel soit
+        # exactement price × quantity au centième de satoshi près.
+        price = np.round(price, 8)
+        quantity = np.round(quantity, 8)
         quote_volume = price * quantity
 
         # délai réseau/ingestion réaliste entre 20 ms et 1,2 s

@@ -1,0 +1,267 @@
+{
+  "rules_version": "1.0",
+  "rules": [
+    {
+      "name": "mock_silver_not_empty",
+      "dataset": "mock.silver.trades",
+      "layer": "Silver (mock)",
+      "description": "Le mock Silver trades contient des lignes",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/trades`",
+      "operator": ">",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "mock_silver_unique",
+      "dataset": "mock.silver.trades",
+      "layer": "Silver (mock)",
+      "description": "trade_id unique dans le mock Silver",
+      "sql": "SELECT COUNT(*) - COUNT(DISTINCT trade_id) AS value FROM delta.`s3a://lakehouse/mock/silver/trades`",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "mock_silver_price_positive",
+      "dataset": "mock.silver.trades",
+      "layer": "Silver (mock)",
+      "description": "Tous les prix sont strictement positifs",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/trades` WHERE price IS NULL OR price <= 0",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "mock_silver_quantity_positive",
+      "dataset": "mock.silver.trades",
+      "layer": "Silver (mock)",
+      "description": "Toutes les quantités sont strictement positives",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/trades` WHERE quantity IS NULL OR quantity <= 0",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "mock_silver_symbol_valid",
+      "dataset": "mock.silver.trades",
+      "layer": "Silver (mock)",
+      "description": "Symboles dans la liste autorisée",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/trades` WHERE symbol IS NULL OR symbol NOT IN ('BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT')",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "mock_silver_quote_consistent",
+      "dataset": "mock.silver.trades",
+      "layer": "Silver (mock)",
+      "description": "quote_volume cohérent avec price × quantity",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/trades` WHERE ABS(quote_volume - price * quantity) > 0.00000001",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "warning"
+    },
+    {
+      "name": "mock_depth_not_empty",
+      "dataset": "mock.silver.depth",
+      "layer": "Silver (mock)",
+      "description": "Le mock depth contient des snapshots",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/depth`",
+      "operator": ">",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "mock_depth_spread_valid",
+      "dataset": "mock.silver.depth",
+      "layer": "Silver (mock)",
+      "description": "best_bid < best_ask pour chaque snapshot",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/depth` WHERE best_bid >= best_ask",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "bronze_trades_not_empty_optional",
+      "dataset": "bronze.trades",
+      "layer": "Bronze",
+      "description": "Bronze trades non vide (si ingéré)",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/bronze/trades`",
+      "operator": ">",
+      "threshold": 0,
+      "severity": "info",
+      "optional": true
+    },
+    {
+      "name": "silver_not_empty_optional",
+      "dataset": "silver.trades",
+      "layer": "Silver",
+      "description": "Silver trades non vide (si ingéré)",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/silver/trades`",
+      "operator": ">",
+      "threshold": 0,
+      "severity": "info",
+      "optional": true
+    },
+    {
+      "name": "gold_1m_not_empty",
+      "dataset": "gold.market_metrics_1m",
+      "layer": "Gold",
+      "description": "Gold 1 min non vide",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_1m`",
+      "operator": ">",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "gold_1m_ohlc",
+      "dataset": "gold.market_metrics_1m",
+      "layer": "Gold",
+      "description": "Invariants OHLC respectés",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_1m` WHERE high_price < open_price OR high_price < close_price OR low_price > open_price OR low_price > close_price",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "gold_1m_volume",
+      "dataset": "gold.market_metrics_1m",
+      "layer": "Gold",
+      "description": "buy_volume + sell_volume = total_volume",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_1m` WHERE ABS(buy_volume + sell_volume - total_volume) > 0.000001",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "gold_1m_vwap",
+      "dataset": "gold.market_metrics_1m",
+      "layer": "Gold",
+      "description": "VWAP compris entre low et high",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_1m` WHERE vwap < low_price OR vwap > high_price",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "gold_5m_not_empty",
+      "dataset": "gold.market_metrics_5m",
+      "layer": "Gold",
+      "description": "Gold 5 min non vide",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_5m`",
+      "operator": ">",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "gold_5m_ohlc",
+      "dataset": "gold.market_metrics_5m",
+      "layer": "Gold",
+      "description": "Invariants OHLC respectés",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_5m` WHERE high_price < open_price OR high_price < close_price OR low_price > open_price OR low_price > close_price",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "gold_5m_volume",
+      "dataset": "gold.market_metrics_5m",
+      "layer": "Gold",
+      "description": "buy_volume + sell_volume = total_volume",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_5m` WHERE ABS(buy_volume + sell_volume - total_volume) > 0.000001",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "gold_5m_vwap",
+      "dataset": "gold.market_metrics_5m",
+      "layer": "Gold",
+      "description": "VWAP compris entre low et high",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_5m` WHERE vwap < low_price OR vwap > high_price",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "gold_5m_orderbook",
+      "dataset": "gold.market_metrics_5m",
+      "layer": "Gold",
+      "description": "order_book_imbalance renseigné",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_5m` WHERE order_book_imbalance IS NULL",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "warning"
+    },
+    {
+      "name": "gold_1h_not_empty",
+      "dataset": "gold.market_metrics_1h",
+      "layer": "Gold",
+      "description": "Gold 1 h non vide",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_1h`",
+      "operator": ">",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "features_not_empty",
+      "dataset": "gold.ml_features_1m",
+      "layer": "Gold / ML",
+      "description": "Features ML non vides",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/ml_features_1m`",
+      "operator": ">",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "features_label_binary",
+      "dataset": "gold.ml_features_1m",
+      "layer": "Gold / ML",
+      "description": "label_up_next vaut 0 ou 1 quand il est renseigné",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/ml_features_1m` WHERE label_up_next IS NOT NULL AND label_up_next NOT IN (0,1)",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "features_rsi_bounds",
+      "dataset": "gold.ml_features_1m",
+      "layer": "Gold / ML",
+      "description": "RSI entre 0 et 100",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/ml_features_1m` WHERE rsi_14 < 0 OR rsi_14 > 100",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "warning"
+    },
+    {
+      "name": "predictions_not_empty",
+      "dataset": "gold.ml_predictions",
+      "layer": "Gold / ML",
+      "description": "Prédictions non vides",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/ml_predictions`",
+      "operator": ">",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "predictions_probability_bounds",
+      "dataset": "gold.ml_predictions",
+      "layer": "Gold / ML",
+      "description": "Probabilité entre 0 et 1",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/ml_predictions` WHERE probability < 0 OR probability > 1",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "predictions_version_present",
+      "dataset": "gold.ml_predictions",
+      "layer": "Gold / ML",
+      "description": "model_version renseignée",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/ml_predictions` WHERE model_version IS NULL",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "warning"
+    }
+  ]
+}

@@ -49,6 +49,19 @@ docker compose --profile core up -d spark-thrift
 ```
 Tables : `gold.ml_features_1m`, `gold.ml_runs`, `gold.ml_predictions`.
 
+## Gouvernance (Membre 2/3)
+```powershell
+# Qualité + catalogue + lignage
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run_governance.ps1
+
+# RBAC MinIO
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup_minio_rbac.ps1
+
+# Rétention / VACUUM (exemple sur une table)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run_retention.ps1 -Only gold.market_metrics_5m
+```
+Tables : `governance.quality_results`, `governance.catalog`, `governance.lineage`.
+
 Documentation :
 - [Vue générale du projet](PROJET_VUE_GENERALE.md)
 - [Explication détaillée de l'architecture](PROJET_EXPLICATION_DETAILLEE.md)
@@ -61,6 +74,11 @@ Documentation :
 - [Guide de démarrage rapide](DEMARRAGE_RAPIDE.md)
 - [Charger et exécuter le projet pas à pas](CHARGER_LE_PROJET.md)
 - [Intégration M1 + M2 + M3](INTEGRATION.md)
+- [Gouvernance : métadonnées, lignage, qualité, sécurité, RGPD](docs/GOVERNANCE.md)
+- [PIA RGPD](docs/PIA_RGPD.md)
+- [Sécurité](docs/SECURITY.md)
+- [Politique de rétention](docs/RETENTION_POLICY.md)
+- [Lignage](docs/DATA_LINEAGE.md)
 
 ## Règles Git
 - `main` = stable (démo). Jamais de push direct : une branche par tâche (`feat/m1-nifi`, `feat/m2-gold`, `feat/m3-airflow`) + Pull Request relue par un autre membre.

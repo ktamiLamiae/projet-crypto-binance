@@ -423,6 +423,10 @@ aux mocks et aux contrats de données.
 - feature engineering (rendements, SMA/EMA, RSI, volume, label t+5) ;
 - entraînement MLlib GBT/RF avec split chronologique, évaluation et backtest ;
 - inférence batch vers `gold.ml_predictions` ;
+- catalogue de métadonnées et lignage (JSON source + tables Delta `governance.*`) ;
+- contrôles qualité Spark historisés dans `governance.quality_results` ;
+- RBAC MinIO et PIA RGPD documentée ;
+- rétention et VACUUM Delta ;
 - validation par requêtes Spark SQL ;
 - documentation de démarrage et de dépannage.
 
@@ -435,7 +439,8 @@ aux mocks et aux contrats de données.
 - Airflow complet ;
 - Superset ;
 - Prometheus + Grafana ;
-- catalogue de métadonnées, RBAC MinIO, PIA/RGPD.
+- OpenMetadata complet (le catalogue local est exportable) ;
+- activation de GX dans l’image Spark.
 
 Autrement dit : **le périmètre M2 (Gold, Cube, ML, backtest, inférence) fonctionne sur
 les mocks ; l'ingestion réelle et les briques M3 restent à intégrer.**

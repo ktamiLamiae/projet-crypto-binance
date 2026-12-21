@@ -839,6 +839,11 @@ webhook.
 
 ## 12. Gouvernance, sécurité, RGPD
 
+> **Implémentation locale** : catalogue JSON + tables Delta `governance.*`,
+> contrôles qualité Spark, RBAC MinIO, PIA et politique de rétention sont
+> disponibles et documentés dans [GOVERNANCE.md](docs/GOVERNANCE.md). OpenMetadata
+> n'est pas déployé ; le catalogue est exportable.
+
 ### 12.1. Catalogue et lignage
 
 Objectif : savoir, pour chaque table, d'où elle vient et qui l'utilise.
@@ -1056,10 +1061,10 @@ Puis `http://localhost:8088` et `http://localhost:3000`.
 
 ### Priorité 5 — gouvernance
 
-19. RBAC MinIO.
-20. Catalogue / lignage.
-21. PIA RGPD.
-22. VACUUM et rétention.
+19. [FAIT] RBAC MinIO (policies + comptes techniques).
+20. [FAIT] Catalogue / lignage (JSON + tables Delta).
+21. [FAIT] PIA RGPD.
+22. [FAIT] VACUUM et politique de rétention.
 
 ---
 
@@ -1077,8 +1082,8 @@ Puis `http://localhost:8088` et `http://localhost:3000`.
 - [ ] Airflow orchestre qualité, Gold, entraînement, inférence.
 - [ ] Grafana montre débit, lag, alertes.
 - [ ] Rejeu Kafka démontré.
-- [ ] RBAC MinIO documenté.
-- [ ] Analyse RGPD et VACUUM documentés.
+- [x] RBAC MinIO documenté et testé (rôle analyst).
+- [x] Analyse RGPD et VACUUM documentés.
 - [ ] Rapport et slides prêts.
 
 ---

@@ -166,6 +166,7 @@ services:
       - ./airflow/dags:/opt/airflow/dags
       - ./spark_jobs:/opt/spark_jobs
       - ./mocks:/opt/mocks
+      - ./governance:/opt/governance:ro
       - model-data:/models
 
   # ---------- VISUALISATION ----------
