@@ -1,9 +1,9 @@
-"""[Membre 2] Inférence batch avec le dernier modèle -> table predictions."""
+﻿"""[Membre 2] InfÃ©rence batch avec le dernier modÃ¨le -> table predictions."""
 import os
 
 from pyspark.ml import PipelineModel
 from pyspark.sql import functions as F
-from pyspark.sql.functions import vector_to_array
+from pyspark.ml.functions import vector_to_array
 
 from common import GOLD, MOCK_GOLD, PREDICTIONS, USE_MOCKS, get_spark
 

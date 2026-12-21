@@ -32,6 +32,10 @@ def main():
         auc = BinaryClassificationEvaluator(labelCol="label").evaluate(model.transform(test))
         mlflow.log_param("features", ",".join(FEATURES))
         mlflow.log_metric("auc", auc)
+        mlflow.spark.log_model(
+            model,
+            artifact_path="model"
+        )
         model.write().overwrite().save(os.getenv("MODEL_PATH", "/tmp/model_gbt"))
         print(f"AUC = {auc:.4f}")
 
