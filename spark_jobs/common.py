@@ -34,6 +34,16 @@ FEATURES = os.getenv("FEATURES_PATH", "s3a://lakehouse/gold/ml_features_1m")
 MODELS = os.getenv("MODEL_ROOT", "s3a://lakehouse/models")
 ML_RUNS = os.getenv("ML_RUNS_PATH", "s3a://lakehouse/gold/ml_runs")
 PREDICTIONS = os.getenv("PRED_PATH", "s3a://lakehouse/gold/ml_predictions")
+QUARANTINE_PATH = os.getenv("QUARANTINE_PATH", "s3a://lakehouse/quarantine/trades")
+BRONZE_CHECKPOINT = os.getenv(
+    "BRONZE_CHECKPOINT", "s3a://lakehouse/_checkpoints/bronze_trades"
+)
+SILVER_CHECKPOINT = os.getenv(
+    "SILVER_CHECKPOINT", "s3a://lakehouse/_checkpoints/silver_trades"
+)
+INVALID_CHECKPOINT = os.getenv(
+    "INVALID_CHECKPOINT", "s3a://lakehouse/_checkpoints/quarantine_trades"
+)
 # Mode développement : lire les mocks locaux au lieu de MinIO
 USE_MOCKS = os.getenv("USE_MOCKS", "0") == "1"
 MOCK_SILVER = "/opt/mocks/silver_trades.parquet"
