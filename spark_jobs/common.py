@@ -23,6 +23,11 @@ BRONZE = os.getenv("BRONZE_PATH", "s3a://bronze/trades")
 SILVER = os.getenv("SILVER_PATH", "s3a://silver/trades")
 GOLD = os.getenv("GOLD_PATH", "s3a://gold/metrics_1m")
 PREDICTIONS = os.getenv("PRED_PATH", "s3a://gold/predictions")
+
+QUARANTINE_PATH = os.getenv("QUARANTINE_PATH", "s3a://quarantine/trades")
+SILVER_CHECKPOINT = os.getenv("SILVER_CHECKPOINT", "s3a://silver/_checkpoints/trades")
+INVALID_CHECKPOINT = os.getenv("INVALID_CHECKPOINT", "s3a://quarantine/_checkpoints/invalid")
+
 # Mode développement : lire les mocks locaux au lieu de MinIO
 USE_MOCKS = os.getenv("USE_MOCKS", "0") == "1"
 MOCK_SILVER = "/opt/mocks/silver_trades.parquet"

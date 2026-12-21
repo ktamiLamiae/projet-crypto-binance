@@ -1,5 +1,8 @@
 name: projet-bigdata-binance
 
+x-spark-image: &spark-image
+  image: projet-spark:4.3.0
+
 networks:
   bigdata-net:
     driver: bridge
@@ -26,19 +29,35 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_LOG_RETENTION_HOURS: 168   
+      KAFKA_LOG_RETENTION_HOURS: 168
 
   minio:
-    image: minio/minio:latest
+    image: pgsty/silo:RELEASE.2026-10-15T00-00-00Z
     profiles: ["core"]
     networks: [bigdata-net]
     command: server /data --console-address ":9001"
-    ports: ["9000:9000", "9001:9001"]
+    ports: ["9000:9000", "9002:9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes: [minio-data:/data]
 
+  minio-init:
+    image: pgsty/silo:RELEASE.2026-10-15T00-00-00Z
+    profiles: ["core"]
+    networks: [bigdata-net]
+    depends_on: [minio]
+    restart: "no"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      BUCKETS: "bronze quarantine silver"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; do sleep 2; done
+        for b in $$BUCKETS; do mc mb --ignore-existing "local/$$b"; done
+        echo "Buckets prêts : $$BUCKETS"
   nifi:
     image: apache/nifi:1.25.0
     profiles: ["core"]
@@ -52,21 +71,31 @@ services:
       - ./nifi:/opt/nifi/templates
 
   spark-master:
-    image: apache/spark:3.5.1
+    <<: *spark-image
+    build: ./docker/spark
     profiles: ["core"]
     networks: [bigdata-net]
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
     ports: ["7077:7077", "8081:8080"]
+    environment:
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes:
       - ./spark_jobs:/opt/spark_jobs
       - ./mocks:/opt/mocks
 
   spark-worker:
-    image: apache/spark:3.5.1
+    <<: *spark-image
+    pull_policy: never
     profiles: ["core"]
     networks: [bigdata-net]
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
     depends_on: [spark-master]
+    environment:
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes:
       - ./spark_jobs:/opt/spark_jobs
       - ./mocks:/opt/mocks
