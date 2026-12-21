@@ -59,6 +59,7 @@ Documentation :
 - [Runbook Step 1](docs/STEP1_RUNBOOK.md)
 - [Compte rendu Step 1](COMPTE_RENDU_STEP1.md)
 - [Guide de démarrage rapide](DEMARRAGE_RAPIDE.md)
+- [Charger et exécuter le projet pas à pas](CHARGER_LE_PROJET.md)
 
 ## Règles Git
 - `main` = stable (démo). Jamais de push direct : une branche par tâche (`feat/m1-nifi`, `feat/m2-gold`, `feat/m3-airflow`) + Pull Request relue par un autre membre.
