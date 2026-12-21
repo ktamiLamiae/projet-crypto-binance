@@ -1,0 +1,674 @@
+# Retour d'expérience — ce qui a été fait et ce qui a coincé
+
+**Projet** : Crypto Market Analytics & Prediction (Binance)  
+**Période couverte** : Step 0 (cadrage), Step 1 (mock + Delta) et Step 2 (Gold)  
+**Dernière mise à jour** : 21 décembre 2026
+
+Ce document raconte **le chemin réellement parcouru** : ce qui a été construit, dans
+quel ordre, les erreurs rencontrées, comment elles ont été résolues et ce qu'il reste à
+faire. Il complète :
+
+- [PROJET_VUE_GENERALE.md](PROJET_VUE_GENERALE.md) — la vision d'ensemble ;
+- [PROJET_EXPLICATION_DETAILLEE.md](PROJET_EXPLICATION_DETAILLEE.md) — la technique ;
+- [COMPTE_RENDU_STEP1.md](COMPTE_RENDU_STEP1.md) — le détail du Step 1.
+
+---
+
+## 1. Point de départ
+
+Le dépôt contenait un squelette :
+
+```text
+docker-compose.yml
+contracts/schemas.md
+mocks/generate_mocks.py
+spark_jobs/
+  bronze_to_silver.py
+  build_gold_metrics.py
+  train_ml_model.py
+  batch_inference.py
+airflow/dags/pipeline_dag.py
+```
+
+Problèmes immédiats :
+
+1. **pas de fichier `.env`** ;
+2. **Docker Desktop arrêté** ;
+3. **le schéma Silver du dépôt n'était pas celui demandé** :
+
+   ```text
+   Dépôt   : quote_qty, trade_time, ingestion_ts
+   Demande : quote_volume, event_time, ingestion_time
+   ```
+
+4. les jobs Gold/ML existants utilisaient les anciens noms ;
+5. aucun mock au nouveau schéma ;
+6. `spark-thrift`, Prometheus et OpenMetadata absents du compose ;
+7. les images `minio/minio` n'étaient plus accessibles.
+
+---
+
+## 2. Chronologie des réalisations
+
+### 2.1. Step 0 — cadrage
+
+Le cadrage a fixé :
+
+- le cas métier : prédire la direction/volatilité à court terme ;
+- les 4 paires : BTCUSDT, ETHUSDT, BNBUSDT, SOLUSDT ;
+- l'architecture Kappa + Médaillon ;
+- la séparation des rôles ;
+- la source temps réel (WebSocket Binance) et batch (`data.binance.vision`) ;
+- la nécessité de démontrer un rejeu Kafka.
+
+Cette étape a produit les documents de vision et de détail, ainsi que le plan
+d'implémentation.
+
+### 2.2. Step 1 — mock et Delta
+
+#### Ce qui a été fait
+
+1. Création de `mocks/generate_silver_mock.py`.
+2. Génération de 50 000 trades (12 500 par symbole).
+3. Schéma exact :
+   - `trade_id` long ;
+   - `symbol` string ;
+   - `price`, `quantity`, `quote_volume` decimal(18,8) ;
+   - `is_buyer_maker` boolean ;
+   - `event_time`, `ingestion_time` timestamp UTC.
+4. Sauvegarde de l'ancien mock dans `mocks/silver_trades_legacy.parquet`.
+5. Création de `spark_jobs/upload_silver_mock.py`.
+6. Création de `scripts/step1_mock_to_minio.ps1`.
+7. Écriture Delta dans `s3a://lakehouse/mock/silver/trades`.
+8. Relecture Spark : 50 000 lignes.
+9. Mise à jour de `contracts/schemas.md`, `common.py`, `.env.example`, `README.md`.
+
+#### Preuves
+
+- fichier local de 2,4 Mo ;
+- `_delta_log` présent ;
+- 50 000 lignes relues depuis MinIO ;
+- 4 symboles, 12 500 lignes chacun.
+
+#### Ce qui a été appris
+
+- Delta ≠ Parquet : sans `_delta_log`, ce n'est pas une table Delta.
+- S3A exige `path.style.access=true` avec MinIO.
+- Les images officielles MinIO ne sont plus accessibles ; il faut un repli.
+- La génération de mock doit être **validée par le code**, pas seulement regardée.
+
+### 2.3. Step 2 — Gold
+
+#### Ce qui a été fait
+
+1. Réécriture complète de `spark_jobs/build_gold_metrics.py`.
+2. Ajout des arguments :
+   - `--input-path` ;
+   - `--mode stream|reprocess` ;
+   - `--output-1m`, `--output-5m` ;
+   - `--checkpoint-root`, `--watermark`, `--trigger`, `--once`, `--input-format`.
+3. Agrégation 1 min et 5 min :
+   - OHLC ;
+   - volumes ;
+   - VWAP ;
+   - buy/sell ;
+   - ratio ;
+   - volatilité ;
+   - `trade_count`.
+4. `open_price`/`close_price` déterministes via `min_by`/`max_by` sur
+   `(event_time, trade_id)`.
+5. Watermark 2 minutes en streaming.
+6. Écriture Delta partitionnée par `symbol`.
+7. Création de `scripts/run_gold.ps1` avec cache Ivy persistant.
+8. Validation par Spark SQL.
+9. Documentation : `docs/TECHNOLOGIES.md`, `docs/STEP2_GOLD.md`.
+
+#### Résultats
+
+| Test | Résultat |
+|---|---|
+| Trades lus | 50 000 |
+| Lignes 1 min | 1 656 |
+| Lignes 5 min | 333 |
+| Somme `trade_count` 1 min | 50 000 |
+| Violations OHLC | 0 |
+| Violations volume | 0 |
+| Violations VWAP | 0 |
+| Fenêtres 5 min incorrectes | 0 |
+| Test streaming `--once` 1 min | 1 651 lignes / 49 868 trades |
+| Test streaming `--once` 5 min | 328 lignes / 49 558 trades |
+
+L'écart streaming/reprocess est dû au watermark : les dernières minutes ne sont pas
+encore validées.
+
+### 2.4. Step 3 — Gold 1 h, carnet d'ordres, Cube, ML et inférence
+
+Cette étape correspond au périmètre M2 mis à jour : MLflow et Airflow sont laissés à M3.
+
+#### Ce qui a été ajouté
+
+1. fenêtre **1 h** (`market_metrics_1h`, `volatility_1h`) ;
+2. mock depth (`mocks/generate_depth_mock.py`) et contrat Silver depth ;
+3. jointure Gold avec le carnet : `order_book_imbalance`, `spread`, `mid_price` ;
+4. service `spark-thrift` et image Spark personnalisée `lakehouse-spark:3.5.1`
+   (Delta + hadoop-aws + AWS SDK + numpy) ;
+5. `spark_jobs/build_features.py` : rendements, SMA/EMA, RSI, volume, label t+5 ;
+6. `spark_jobs/train_ml_model.py` : split chronologique, GBT/RF, évaluation, backtest ;
+7. `spark_jobs/batch_inference.py` : `gold.ml_predictions` ;
+8. `scripts/run_ml_pipeline.ps1` et `scripts/upload_depth_mock.ps1`.
+
+#### Résultats
+
+| Élément | Résultat |
+|---|---|
+| Lignes Gold 1 h | 28 |
+| Snapshots depth | 9 928 |
+| Lignes features | 1 656 |
+| Lignes avec label | 1 636 |
+| Split train / val / test | 1 128 / 240 / 232 |
+| GBT AUC validation / test | 0,7955 / 0,7434 |
+| RF AUC validation / test | 0,8168 / 0,7853 |
+| GBT backtest | +1,4734 % (buy & hold +0,4157 %), 23 trades |
+| Prédictions | 1 600 lignes |
+| Thrift | requête Gold 5 min OK : 333 lignes |
+
+#### Ce qui a été compris
+
+- un join stream-stream entre deux agrégats exige un watermark sur la clé de jointure :
+  on a ajouté un watermark sur `window_end` ;
+- le Thrift Server a besoin des jars Delta/S3A dans le classpath **système** de l'image,
+  sinon le driver ne trouve pas `DeltaCatalog` ou l'exécuteur ne trouve pas `S3AFileSystem` ;
+- `start-thriftserver.sh` démarre un daemon : dans un conteneur, il faut lancer
+  `HiveThriftServer2` au premier plan ;
+- PySpark MLlib a besoin de `numpy` ;
+- `pyspark.ml.functions.vector_to_array` importe `pandas` : on a utilisé une UDF pour
+  extraire la probabilité sans ajouter cette dépendance.
+
+---
+
+## 3. Problèmes rencontrés
+
+### 3.1. Permissions Windows sur le workspace
+
+**Symptôme**
+
+```text
+windows-acl workspace grant failed: Win32Error: SetNamedSecurityInfoW failed (Win32 5)
+```
+
+**Cause**
+
+Le dossier du projet n'avait pas les droits nécessaires (`WRITE_OWNER`) pour que le bac
+à sable prépare ses autorisations.
+
+**Solution**
+
+- diagnostic et réparation avec l'outil ACL du bac à sable ;
+- sauvegarde des permissions dans `..\acl-recovery\` ;
+- ajout de `FullControl` pour l'utilisateur courant ;
+- la session a ensuite été passée en accès complet.
+
+**Leçon**
+
+Sur Windows, un projet lu/écrit par un agent ou un conteneur peut être bloqué par les
+ACL du dossier, pas par le code.
+
+---
+
+### 3.2. Docker API inaccessible
+
+**Symptôme**
+
+```text
+failed to connect to the docker API ...
+```
+
+**Cause**
+
+Docker Desktop n'était pas démarré.
+
+**Solution**
+
+```powershell
+Start-Process 'C:\Users\loukh\AppData\Local\Programs\DockerDesktop\Docker Desktop.exe'
+```
+
+Attendre que `docker info` réponde.
+
+**Leçon**
+
+Toujours vérifier `docker info` avant de lancer Compose.
+
+---
+
+### 3.3. Image `minio/minio` introuvable
+
+**Symptôme**
+
+```text
+pull access denied for minio/minio, repository does not exist
+```
+
+**Cause**
+
+L'image officielle n'est plus publiée sur Docker Hub.
+
+**Tentative**
+
+`quay.io/minio/minio` a renvoyé `401 Unauthorized`.
+
+**Solution**
+
+Utiliser l'image locale :
+
+```text
+bitnamilegacy/minio:latest
+```
+
+et adapter le compose.
+
+**Leçon**
+
+Ne pas supposer qu'une image `latest` existe encore. Épingler une version et documenter
+le registre.
+
+---
+
+### 3.4. Console MinIO sur 9001 qui ne répond pas
+
+**Symptôme**
+
+- le port 9001 acceptait la connexion TCP ;
+- puis renvoyait `Empty reply from server` ;
+- à l'intérieur du conteneur, `9001` refusait la connexion.
+
+**Cause**
+
+L'entrypoint Bitnami lançait MinIO sans que la console écoute réellement.
+
+**Diagnostic**
+
+```text
+Processus : minio server --console-address :9001 ...
+Sockets   : seul 9000 était en écoute
+```
+
+**Solution**
+
+Lancer directement le binaire MinIO :
+
+```yaml
+entrypoint: ["/opt/bitnami/minio/bin/minio"]
+command:
+  ["server", "--address", ":9000", "--console-address", ":9001",
+   "/bitnami/minio/data"]
+user: "0:0"
+```
+
+**Leçon**
+
+Un port publié par Docker n'est pas forcément un port réellement écouté dans le
+conteneur. Vérifier avec `curl` et les sockets.
+
+---
+
+### 3.5. `AccessDenied` sur `localhost:9000`
+
+**Symptôme**
+
+Le navigateur affiche :
+
+```xml
+<Error>
+  <Code>AccessDenied</Code>
+  <Message>Access Denied.</Message>
+</Error>
+```
+
+**Cause**
+
+Le port 9000 est l'API S3, pas la console. Une requête non signée est refusée.
+
+**Solution**
+
+- utiliser `http://localhost:9001` pour la console ;
+- vérifier l'API avec :
+
+```powershell
+curl.exe -s -o NUL -w "%{http_code}`n" http://localhost:9000/minio/health/live
+```
+
+**Leçon**
+
+Ce n'était pas un bug. Le vrai bug était le port 9001.
+
+---
+
+### 3.6. Erreur de précision PyArrow
+
+**Symptôme**
+
+```text
+Casting from timestamp[ns] to timestamp[us, tz=UTC] would lose data
+```
+
+**Cause**
+
+Pandas produisait des timestamps en nanosecondes, le schéma cible était en
+microsecondes.
+
+**Solution**
+
+```python
+df["event_time"].dt.tz_convert("UTC").dt.as_unit("us")
+```
+
+**Leçon**
+
+Les types doivent être fixés explicitement. Un cast implicite peut échouer ou perdre
+des informations.
+
+---
+
+### 3.7. Cache Ivy impossible à écrire
+
+**Symptôme**
+
+```text
+FileNotFoundException: /tmp/.ivy2/cache/resolved-...
+```
+
+**Cause**
+
+Le volume Docker `spark-ivy` était vide et appartenait à root, alors que Spark tourne
+avec l'utilisateur 185.
+
+**Solution**
+
+Initialiser le volume :
+
+```powershell
+docker run --rm -v spark-ivy:/tmp/.ivy2 --user 0:0 --entrypoint /bin/sh apache/spark:3.5.1 `
+  -c "mkdir -p /tmp/.ivy2/cache /tmp/.ivy2/jars && chown -R 185:185 /tmp/.ivy2"
+```
+
+Le script `run_gold.ps1` le fait automatiquement.
+
+**Leçon**
+
+Un volume nommé n'a pas les permissions de l'image. Il faut le préparer.
+
+---
+
+### 3.8. Docker Desktop bloqué
+
+**Symptôme**
+
+`docker ps` et `docker info` ne répondaient plus.
+
+**Cause**
+
+Le moteur Docker/WSL était dans un état bloqué.
+
+**Solution**
+
+- redémarrer Docker Desktop ;
+- redémarrer les conteneurs :
+
+```powershell
+docker compose --profile core up -d minio spark-master spark-worker
+```
+
+**Leçon**
+
+Prévoir un script de redémarrage et ne pas paniquer : les volumes persistent.
+
+---
+
+### 3.9. Schéma du dépôt différent du schéma demandé
+
+**Symptôme**
+
+Les jobs existants utilisaient :
+
+```text
+trade_time, quote_qty, ingestion_ts
+```
+
+alors que le mock utilisait :
+
+```text
+event_time, quote_volume, ingestion_time
+```
+
+**Solution**
+
+- mise à jour du contrat et du mock ;
+- `build_gold_metrics.py` adapté ;
+- `common.py` aligné ;
+- `bronze_to_silver.py` reste à adapter (le reste du périmètre M2 l'a été depuis).
+
+**Leçon**
+
+Le contrat doit être **figé et testé** avant de développer plusieurs couches en
+parallèle. Un renommage de colonne casse toute la chaîne.
+
+---
+
+### 3.10. Dernières minutes manquantes en streaming
+
+**Symptôme**
+
+Le test `--once` produit 1 651 lignes au lieu de 1 656.
+
+**Cause**
+
+Le watermark de 2 minutes retarde l'émission des fenêtres. Les dernières fenêtres ne
+sont pas encore fermées.
+
+**Solution**
+
+- accepter ce comportement en streaming ;
+- utiliser `--mode reprocess` pour un snapshot complet ;
+- attendre les micro-batches suivants en continu.
+
+**Leçon**
+
+Un résultat streaming n'est pas comparable à un batch à la seconde près. Il faut
+comprendre le watermark avant de conclure à une perte de données.
+
+---
+
+### 3.11. Join stream-stream refusé
+
+**Symptôme**
+
+```text
+Stream-stream LeftOuter join ... is not supported without a watermark in the join keys
+```
+
+**Cause**
+
+Le join entre l'agrégat des trades et l'agrégat du carnet portait sur
+`(symbol, window_start, window_end)`, alors que le watermark était sur `event_time`.
+
+**Solution**
+
+Ajouter un watermark sur `window_end` des deux côtés avant le join. Le batch
+et le streaming produisent maintenant le même schéma.
+
+**Leçon**
+
+Un join entre deux flux agrégés est une opération stateful : Spark exige des
+garanties sur les clés et les fenêtres.
+
+---
+
+### 3.12. Thrift Server : daemon qui s'arrête et jars introuvables
+
+**Symptômes**
+
+1. le conteneur sortait immédiatement avec `start-thriftserver.sh` ;
+2. le driver ne trouvait pas `DeltaCatalog` ;
+3. l'exécuteur ne trouvait pas `S3AFileSystem`.
+
+**Causes**
+
+- `start-thriftserver.sh` lance un daemon et rend la main ;
+- les jars téléchargés via `--packages` n'étaient pas visibles par le classloader
+  du serveur ;
+- le worker utilisait encore l'image Spark standard sans jars S3A.
+
+**Solution**
+
+- lancer `HiveThriftServer2` au premier plan avec `spark-submit` ;
+- construire une image `lakehouse-spark:3.5.1` avec les jars dans `/opt/spark/jars` ;
+- utiliser cette image pour le master, le worker et le Thrift Server.
+
+**Leçon**
+
+Un serveur SQL long-running a besoin que driver et exécuteurs partagent les mêmes
+dépendances. Les packs Ivy du driver ne suffisent pas toujours.
+
+---
+
+### 3.13. NumPy et pandas absents de l'image Spark
+
+**Symptôme**
+
+```text
+ModuleNotFoundError: No module named 'numpy'
+ModuleNotFoundError: No module named 'pandas'
+```
+
+**Cause**
+
+L'image `apache/spark` ne contient ni NumPy ni pandas. PySpark MLlib exige NumPy ;
+`pyspark.ml.functions.vector_to_array` importe pandas.
+
+**Solution**
+
+- installer NumPy dans l'image personnalisée ;
+- extraire la probabilité avec une UDF Python, sans pandas.
+
+**Leçon**
+
+Une image Spark « nue » n'est pas un environnement ML prêt à l'emploi.
+
+---
+
+## 4. Ce que le dépôt contient aujourd'hui
+
+| Élément | État |
+|---|---|
+| `mocks/generate_silver_mock.py` | opérationnel |
+| `mocks/silver_trades.parquet` | 50 000 lignes |
+| `mocks/generate_depth_mock.py` | opérationnel |
+| `mocks/silver_depth.parquet` | 9 928 snapshots |
+| `spark_jobs/upload_silver_mock.py` | opérationnel |
+| `spark_jobs/upload_depth_mock.py` | opérationnel |
+| `scripts/step1_mock_to_minio.ps1` | opérationnel |
+| `spark_jobs/build_gold_metrics.py` | opérationnel (1 min / 5 min / 1 h + carnet) |
+| `scripts/run_gold.ps1` | opérationnel |
+| `scripts/run_ml_pipeline.ps1` | opérationnel |
+| `spark_jobs/common.py` | config S3A + chemins |
+| `contracts/schemas.md` | Silver + Gold mis à jour |
+| `docker/spark/Dockerfile` | image `lakehouse-spark:3.5.1` |
+| `docs/TECHNOLOGIES.md` | rédigé |
+| `docs/STEP2_GOLD.md` | rédigé |
+| `docs/STEP3_ML.md` | rédigé |
+| `PROJET_VUE_GENERALE.md` | rédigé |
+| `PROJET_EXPLICATION_DETAILLEE.md` | rédigé |
+| `RETOUR_EXPERIENCE.md` | ce document |
+| `nifi/` | vide |
+| `great_expectations/` | vide |
+| `airflow/dags/pipeline_dag.py` | squelette |
+| `build_features.py` | opérationnel |
+| `train_ml_model.py` | opérationnel (MLlib + évaluation + backtest) |
+| `batch_inference.py` | opérationnel |
+
+### Git
+
+- branche : `main` ;
+- Step 1 commité dans `f25b554` ;
+- Step 2, Step 3 et la documentation sont dans le working tree (non commités au moment
+  de la rédaction) ;
+- `.env` n'est pas suivi ;
+- `mocks/silver_trades_legacy.parquet` n'est pas suivi.
+
+---
+
+## 5. Ce qui reste à faire
+
+### 5.1. Priorité haute
+
+1. Brancher NiFi → Kafka.
+2. Écrire Bronze streaming Kafka → Delta.
+3. Intégrer Great Expectations et la quarantaine.
+4. Finaliser Silver.
+5. Remplacer le mock depth par le depth Silver réel.
+
+### 5.2. Priorité moyenne
+
+6. Volatilité réalisée sur rendements log.
+7. Bandes de Bollinger et backtest plus réaliste.
+8. Superset (M3).
+9. Intégration MLflow / Airflow (M3).
+
+### 5.3. Priorité basse / gouvernance
+
+13. Airflow complet (M3).
+14. Prometheus + Grafana.
+15. RBAC MinIO.
+16. OpenMetadata / lignage.
+17. PIA RGPD.
+18. VACUUM et rétention.
+
+---
+
+## 6. Risques et points de vigilance
+
+| Risque | Impact | Mitigation |
+|---|---|---|
+| Kafka 7 jours insuffisant pour l'historique | rejeu incomplet | archives + réinjection |
+| Schéma Silver non figé | jobs cassés | contrat + tests |
+| Volume de données trop élevé | RAM | limiter symboles / échantillonner depth |
+| Checkpoints réutilisés après overwrite | doublons | reset checkpoints avant reprocess |
+| Secrets dans Git | sécurité | `.env`, secrets Docker |
+| Image MinIO legacy | reproductibilité | épingler un tag, documenter |
+| Airflow `docker exec` | DAG non exécutable | SparkSubmitOperator ou socket Docker |
+| MLflow sans backend store | perte des runs | PostgreSQL + artefacts MinIO |
+
+---
+
+## 7. Leçons apprises
+
+1. **Le contrat avant le code.** Un renommage de colonne peut casser toute la chaîne.
+2. **Tester avec des invariants.** `trade_count = 50 000`, OHLC cohérent, volume total,
+   VWAP dans [low, high].
+3. **Comprendre le watermark.** Le streaming n'est pas un batch.
+4. **Delta n'est pas Parquet.** Le `_delta_log` est la table.
+5. **Les images Docker ne sont pas éternelles.** Épingler et documenter.
+6. **Un port Docker ouvert ne veut pas dire service disponible.** Vérifier à l'intérieur.
+7. **Automatiser le démarrage et les vérifications.** Les scripts `step1` et `run_gold`
+   font gagner du temps.
+8. **Documenter les blocages.** Le port 9001 et `AccessDenied` sur 9000 ont coûté du
+   temps ; le runbook évite de les rechercher.
+
+---
+
+## 8. Conclusion
+
+Le projet n'est pas « fini » au sens de la chaîne complète, mais le **périmètre M2**
+est désormais exécuté et testé sur mock : Gold 1 min / 5 min / 1 h, carnet d'ordres,
+Thrift, features, MLlib, backtest et prédictions. La suite est l'ingestion réelle
+(NiFi/Kafka/Bronze/Silver) et l'intégration M3 (MLflow, Airflow, Superset, gouvernance).
+
+L'expérience montre que les plus gros gains de temps viennent de :
+
+- scripts reproductibles ;
+- contrats explicites ;
+- tests de cohérence ;
+- documentation des incidents.
+
+C'est ce que ce retour d'expérience cherche à transmettre.

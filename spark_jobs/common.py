@@ -28,8 +28,12 @@ def get_spark(app_name: str) -> SparkSession:
 
 BRONZE = os.getenv("BRONZE_PATH", "s3a://lakehouse/bronze/trades")
 SILVER = os.getenv("SILVER_PATH", "s3a://lakehouse/silver/trades")
-GOLD = os.getenv("GOLD_PATH", "s3a://lakehouse/gold/metrics_1m")
-PREDICTIONS = os.getenv("PRED_PATH", "s3a://lakehouse/gold/predictions")
+DEPTH = os.getenv("DEPTH_PATH", "s3a://lakehouse/silver/depth")
+GOLD = os.getenv("GOLD_PATH", "s3a://lakehouse/gold/market_metrics_1m")
+FEATURES = os.getenv("FEATURES_PATH", "s3a://lakehouse/gold/ml_features_1m")
+MODELS = os.getenv("MODEL_ROOT", "s3a://lakehouse/models")
+ML_RUNS = os.getenv("ML_RUNS_PATH", "s3a://lakehouse/gold/ml_runs")
+PREDICTIONS = os.getenv("PRED_PATH", "s3a://lakehouse/gold/ml_predictions")
 # Mode développement : lire les mocks locaux au lieu de MinIO
 USE_MOCKS = os.getenv("USE_MOCKS", "0") == "1"
 MOCK_SILVER = "/opt/mocks/silver_trades.parquet"

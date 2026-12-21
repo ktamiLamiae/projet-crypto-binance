@@ -6,7 +6,7 @@ Pipeline : Binance WebSocket -> NiFi -> Kafka -> Bronze -> Silver -> Gold (Delta
 | Membre | Périmètre | Dossiers |
 |---|---|---|
 | **1** | Ingestion, Bronze/Silver, qualité | `nifi/`, `great_expectations/`, `spark_jobs/bronze_to_silver.py` |
-| **2** | Gold, cube analytique, ML | `spark_jobs/build_gold_metrics.py`, `train_ml_model.py`, `batch_inference.py` |
+| **2** | Gold, cube analytique, ML, backtest | `spark_jobs/build_gold_metrics.py`, `build_features.py`, `train_ml_model.py`, `batch_inference.py` |
 | **3** | Orchestration, MLOps, viz, gouvernance | `airflow/`, `dashboards/`, MLflow, catalogue, RGPD |
 
 Commun : `contracts/`, `docker-compose.yml`, `docs/`.
@@ -16,12 +16,49 @@ Commun : `contracts/`, `docker-compose.yml`, `docs/`.
 cp .env.example .env              # puis modifier les mots de passe
 pip install pandas numpy pyarrow
 python mocks/generate_silver_mock.py  # mock Silver (Membre 2), 50 000 lignes
+python mocks/generate_depth_mock.py   # mock carnet d'ordres, 9 928 snapshots
 python mocks/generate_mocks.py        # mock Gold (Membre 3) — NE PAS relancer pour Silver
 docker compose --profile core up -d
 ```
 Développer sans attendre les autres : `USE_MOCKS=1` lit `mocks/*.parquet`.
 - Membre 2 travaille sur `mocks/silver_trades.parquet`.
 - Membre 3 travaille sur `mocks/gold_metrics.parquet`.
+
+## Gold (Membre 2)
+```powershell
+# Rejeu complet sur le mock Delta
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run_gold.ps1 `
+  -Mode reprocess -InputPath s3a://lakehouse/mock/silver/trades `
+  -DepthPath s3a://lakehouse/mock/silver/depth
+
+# Test du streaming (traite l'existant puis s'arrête)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run_gold.ps1 `
+  -Mode stream -Once -InputPath s3a://lakehouse/mock/silver/trades `
+  -DepthPath s3a://lakehouse/mock/silver/depth
+```
+Sorties : `s3a://lakehouse/gold/market_metrics_1m`, `..._5m` et `..._1h`, partitionnées par `symbol`.
+
+## ML et Cube (Membre 2)
+```powershell
+# Features, MLlib, évaluation/backtest, inférence
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run_ml_pipeline.ps1 `
+  -ModelType gbt -ModelVersion gbt_v1
+
+# Spark Thrift Server (Cube SQL, port 10000)
+docker compose --profile core up -d spark-thrift
+```
+Tables : `gold.ml_features_1m`, `gold.ml_runs`, `gold.ml_predictions`.
+
+Documentation :
+- [Vue générale du projet](PROJET_VUE_GENERALE.md)
+- [Explication détaillée de l'architecture](PROJET_EXPLICATION_DETAILLEE.md)
+- [Retour d'expérience et problèmes rencontrés](RETOUR_EXPERIENCE.md)
+- [Technologies utilisées](docs/TECHNOLOGIES.md)
+- [Explication détaillée du Step 2 Gold](docs/STEP2_GOLD.md)
+- [Explication du Step 3 ML / backtest](docs/STEP3_ML.md)
+- [Runbook Step 1](docs/STEP1_RUNBOOK.md)
+- [Compte rendu Step 1](COMPTE_RENDU_STEP1.md)
+- [Guide de démarrage rapide](DEMARRAGE_RAPIDE.md)
 
 ## Règles Git
 - `main` = stable (démo). Jamais de push direct : une branche par tâche (`feat/m1-nifi`, `feat/m2-gold`, `feat/m3-airflow`) + Pull Request relue par un autre membre.

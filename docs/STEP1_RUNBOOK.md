@@ -3,6 +3,10 @@
 > Objectif : disposer d'un jeu de 50 000 trades **au schéma exact du contrat**, puis prouver
 > qu'il est lisible en **Delta Lake via S3A** dans MinIO. On ne construit pas encore Gold/ML.
 
+> **Mise à jour** : le script `step1_mock_to_minio.ps1` génère/upload aussi le mock depth
+> (`mocks/silver_depth.parquet`, 9 928 snapshots) vers `s3a://lakehouse/mock/silver/depth`
+> et utilise l'image `lakehouse-spark:3.5.1`. Les commandes ci-dessous restent valables.
+
 ## 0. Ce qu'il faut comprendre (3 min)
 
 | Notion | Pourquoi c'est important ici |

@@ -46,11 +46,13 @@ docker run --rm --network $network -e "MC_HOST_local=http://${user}:${pass}@mini
     mb --ignore-existing local/lakehouse | Out-Host
 
 Write-Host "== 5. Ecriture Delta via Spark (S3A) ==" -ForegroundColor Cyan
-$packages = @(
-    "io.delta:delta-spark_2.12:3.1.0",
-    "org.apache.hadoop:hadoop-aws:3.3.4",
-    "com.amazonaws:aws-java-sdk-bundle:1.12.262"
-) -join ","
+$image = "lakehouse-spark:3.5.1"
+docker image inspect $image *> $null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Image $image absente : construction..." -ForegroundColor Yellow
+    docker build -t $image -f docker/spark/Dockerfile .
+    if ($LASTEXITCODE -ne 0) { throw "Build de l'image Spark impossible" }
+}
 $sparkArgs = @(
     "run", "--rm", "--network", $network,
     "-e", "MINIO_ROOT_USER=$user",
@@ -59,23 +61,38 @@ $sparkArgs = @(
     "-e", "MOCK_SILVER_PATH=s3a://lakehouse/mock/silver/trades",
     "-v", "${root}/spark_jobs:/opt/spark_jobs:ro",
     "-v", "${root}/mocks:/opt/mocks:ro",
-    "apache/spark:3.5.1",
+    $image,
     "/opt/spark/bin/spark-submit",
     "--master", "local[2]",
-    "--packages", $packages,
     "--conf", "spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension",
     "--conf", "spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog",
-    "--conf", "spark.jars.ivy=/tmp/.ivy2",
     "/opt/spark_jobs/upload_silver_mock.py"
 )
 docker @sparkArgs
 if ($LASTEXITCODE -ne 0) { throw "spark-submit a echoue (code $LASTEXITCODE)" }
+
+if (Test-Path "mocks/silver_depth.parquet") {
+    Write-Host "== 5b. Ecriture Delta du mock depth ==" -ForegroundColor Cyan
+    $depthArgs = $sparkArgs.Clone()
+    $depthArgs[-1] = "/opt/spark_jobs/upload_depth_mock.py"
+    docker @depthArgs
+    if ($LASTEXITCODE -ne 0) { throw "upload depth a echoue (code $LASTEXITCODE)" }
+} else {
+    Write-Host "Mock depth absent : lance python mocks/generate_depth_mock.py puis relance ce script." -ForegroundColor Yellow
+}
 
 Write-Host "== 6. Verification du Delta dans MinIO ==" -ForegroundColor Cyan
 docker run --rm --network $network -e "MC_HOST_local=http://${user}:${pass}@minio:9000" `
     --entrypoint /opt/bitnami/minio-client/bin/mc bitnamilegacy/minio:latest `
     ls --recursive local/lakehouse/mock/silver/trades | Select-Object -First 12 | Out-Host
 
+if (Test-Path "mocks/silver_depth.parquet") {
+    docker run --rm --network $network -e "MC_HOST_local=http://${user}:${pass}@minio:9000" `
+        --entrypoint /opt/bitnami/minio-client/bin/mc bitnamilegacy/minio:latest `
+        ls --recursive local/lakehouse/mock/silver/depth | Select-Object -First 8 | Out-Host
+}
+
 Write-Host ""
-Write-Host "OK - Delta disponible : s3a://lakehouse/mock/silver/trades" -ForegroundColor Green
+Write-Host "OK - Delta trades : s3a://lakehouse/mock/silver/trades" -ForegroundColor Green
+Write-Host "OK - Delta depth  : s3a://lakehouse/mock/silver/depth" -ForegroundColor Green
 Write-Host "Console MinIO : http://localhost:9001  ($user / $pass)" -ForegroundColor Green

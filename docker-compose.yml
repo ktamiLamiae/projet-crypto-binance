@@ -56,7 +56,7 @@ services:
       - ./nifi:/opt/nifi/templates
 
   spark-master:
-    image: apache/spark:3.5.1
+    image: lakehouse-spark:3.5.1
     profiles: ["core"]
     networks: [bigdata-net]
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
@@ -66,7 +66,7 @@ services:
       - ./mocks:/opt/mocks
 
   spark-worker:
-    image: apache/spark:3.5.1
+    image: lakehouse-spark:3.5.1
     profiles: ["core"]
     networks: [bigdata-net]
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
@@ -74,6 +74,52 @@ services:
     volumes:
       - ./spark_jobs:/opt/spark_jobs
       - ./mocks:/opt/mocks
+
+  # Cube SQL pour Superset : Spark Thrift Server exposé sur le port 10000.
+  spark-thrift:
+    image: lakehouse-spark:3.5.1
+    profiles: ["core"]
+    networks: [bigdata-net]
+    depends_on: [spark-master, minio]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    # start-thriftserver.sh lance un daemon et rend la main : le conteneur
+    # s'arrêterait aussitôt. On appelle donc spark-submit au premier plan.
+    entrypoint: ["/opt/spark/bin/spark-submit"]
+    command:
+      - --class
+      - org.apache.spark.sql.hive.thriftserver.HiveThriftServer2
+      - --master
+      - spark://spark-master:7077
+      - --conf
+      - spark.sql.extensions=io.delta.sql.DeltaSparkSessionExtension
+      - --conf
+      - spark.sql.catalog.spark_catalog=org.apache.spark.sql.delta.catalog.DeltaCatalog
+      - --conf
+      - spark.hadoop.fs.s3a.endpoint=http://minio:9000
+      - --conf
+      - spark.hadoop.fs.s3a.access.key=${MINIO_ROOT_USER}
+      - --conf
+      - spark.hadoop.fs.s3a.secret.key=${MINIO_ROOT_PASSWORD}
+      - --conf
+      - spark.hadoop.fs.s3a.path.style.access=true
+      - --conf
+      - spark.hadoop.fs.s3a.connection.ssl.enabled=false
+      - --conf
+      - spark.hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
+      - --conf
+      - spark.hadoop.fs.s3a.aws.credentials.provider=org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider
+      - --conf
+      - spark.sql.shuffle.partitions=8
+      - --conf
+      - spark.sql.hive.thriftServer.singleSession=true
+      - --hiveconf
+      - hive.server2.thrift.bind.host=0.0.0.0
+      - --hiveconf
+      - hive.server2.thrift.port=10000
+      - /opt/spark/jars/spark-hive-thriftserver_2.12-3.5.1.jar
+    ports: ["10000:10000"]
 
   # ---------- MLOPS ----------
   mlflow:
