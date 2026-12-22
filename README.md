@@ -73,6 +73,7 @@ Documentation :
 - [Compte rendu Step 1](COMPTE_RENDU_STEP1.md)
 - [Guide de démarrage rapide](DEMARRAGE_RAPIDE.md)
 - [Charger et exécuter le projet pas à pas](CHARGER_LE_PROJET.md)
+- [Guide de démarrage et de test complet](GUIDE_TEST_COMPLET.md)
 - [Intégration M1 + M2 + M3](INTEGRATION.md)
 - [Gouvernance : métadonnées, lignage, qualité, sécurité, RGPD](docs/GOVERNANCE.md)
 - [PIA RGPD](docs/PIA_RGPD.md)
