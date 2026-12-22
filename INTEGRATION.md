@@ -96,7 +96,16 @@ QUARANTINE_PATH, BRONZE_CHECKPOINT, SILVER_CHECKPOINT, INVALID_CHECKPOINT
 
 ### 2.7. NiFi
 
-Le template M1 a été conservé. Le topic a été renommé en `binance.trades.raw` et SOLUSDT a été ajouté à l'URI WebSocket.
+Le template M1 a été conservé et corrigé :
+
+- topic `binance.trades.raw` ;
+- 4 paires `@trade` dans l'URI WebSocket (`BTC`, `ETH`, `BNB`, `SOL`) ;
+- services SSL et WebSocket recréés avec des identifiants valides ;
+- propriétés optionnelles vides supprimées ;
+- Kafka `acks=all` ;
+- services du template corrigés et exportés dans `nifi/NiFi_Flow.json`.
+
+Le flux a été **exécuté réellement** : WebSocket Binance → Kafka → Bronze → Silver → Gold dédié. Voir [docs/NIFI.md](docs/NIFI.md).
 
 ### 2.8. MLflow et scripts M2
 
@@ -146,16 +155,18 @@ Les mocks M2 (trades 50k, depth 9 928) ont été conservés. Les versions M3 des
 | RBAC `etl` / `mlops` | Gold et pipeline ML exécutés avec les comptes techniques |
 | Prometheus + cAdvisor + Kafka Exporter | cibles 3/3 UP, dashboard Grafana provisionné |
 | Superset | connexion Spark Thrift testée OK, dataset + chart + dashboard créés |
+| NiFi → Kafka (WebSocket Binance réel) | OK, 4 paires, 35 814 messages |
+| Kafka → Bronze → Silver (NiFi) | OK, 35 814 lignes des deux côtés |
+| Gold NiFi dédié (sans depth) | 28 / 12 / 4 lignes (1 min / 5 min / 1 h) |
 
 Non testé de bout en bout :
 
-- NiFi réel → Kafka ;
 - validation visuelle complète des dashboards dans un navigateur ;
 
-Le trade de test injecté dans Kafka a été supprimé après validation : le topic
-`binance.trades.raw` a été recréé vide et les tables Bronze/Silver/quarantaine
-de test ainsi que leurs checkpoints ont été nettoyés. Les mocks et les tables
-Gold/ML restent intacts.
+Le test manuel initial à un trade a été nettoyé. Le test NiFi réel du
+22/12/2026 a laissé 35 814 trades réels dans `bronze/trades` et `silver/trades`
+et les tables dédiées `gold/nifi_market_metrics_*`. Les mocks et les tables
+Gold/ML initiaux restent intacts.
 
 ---
 
@@ -212,6 +223,6 @@ docker compose --profile mlops up -d airflow mlflow
 - Le DAG Airflow est configuré en mode mocks (`USE_MOCKS=1`). Pour le réel, passer `USE_MOCKS=0` et fournir les tables Silver réelles.
 - La tâche `bronze_to_silver` du DAG est un job streaming ; en mode réel elle doit tourner comme service permanent, pas comme tâche batch.
 - GX n'est pas actif dans l'image Spark actuelle.
-- Les flux NiFi/Kafka n'ont pas été démarrés pour un test complet.
+- NiFi/Kafka ont été validés sur le stream `@trade` réel ; il est arrêté par défaut après le test pour éviter une accumulation disque. Les klines/depth réels ne passent pas encore par NiFi.
 - Les branches M1 et M3 restent disponibles pour comparaison ; l'intégration est dans `integration/m1-m2-m3`.
 - La gouvernance est implémentée en mode catalogue JSON/Delta + contrôles Spark ; OpenMetadata n'est pas déployé et GX n'est pas actif dans l'image Spark actuelle.

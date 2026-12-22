@@ -232,7 +232,7 @@ Résultat : 333 lignes, 50 000 trades agrégés.
 
 | Technologie | Rôle futur | Statut |
 |---|---|---|
-| **Apache NiFi** | Ingestion WebSocket Binance → Kafka | Template créé, flux non lancé |
+| **Apache NiFi** | Ingestion WebSocket Binance → Kafka | Flux exécuté et validé (35 814 trades réels) |
 | **Apache Kafka** | Buffer temps réel, rétention 7 jours | Démarré ; connecteur Bronze testé avec 1 message |
 | **Great Expectations** | Qualité Silver, quarantaine | Code prêt, non actif (Python 3.8) |
 | **Apache Airflow** | Orchestration qualité / Gold / ML | DAGs testés avec succès |
@@ -242,8 +242,8 @@ Résultat : 333 lignes, 50 000 trades agrégés.
 
 Il faut donc distinguer :
 
-- **technologies réellement validées** : Docker, Spark, Delta, MinIO, S3A, Python, Pandas, NumPy, PyArrow, Parquet, PowerShell, Spark SQL, Spark Thrift Server, Spark MLlib, Kafka (test Bronze), Airflow, MLflow, Superset (API), Prometheus/Grafana, cAdvisor, Kafka Exporter ;
-- **technologies cibles restantes** : NiFi (flux réel), Great Expectations actif, OpenMetadata, Alertmanager, TLS/KMS.
+- **technologies réellement validées** : Docker, Spark, Delta, MinIO, S3A, Python, Pandas, NumPy, PyArrow, Parquet, PowerShell, Spark SQL, Spark Thrift Server, Spark MLlib, NiFi, Kafka (flux réel), Airflow, MLflow, Superset (API), Prometheus/Grafana, cAdvisor, Kafka Exporter ;
+- **technologies cibles restantes** : Great Expectations actif, OpenMetadata, Alertmanager, TLS/KMS, streams klines/depth via NiFi.
 
 ---
 
@@ -293,4 +293,4 @@ Le projet doit tourner sur un laptop :
 
 ## 7. Résumé en une phrase
 
-Le projet utilise **Spark 3.5.1 + Delta Lake 3.1.0 + MinIO via S3A**, orchestrés par **Docker Compose**, avec Kafka, NiFi (template), Airflow, MLflow, Superset, Prometheus/Grafana et un catalogue de gouvernance ; les principaux flux sont testés sur mocks et un message Kafka réel a traversé Bronze/Silver.
+Le projet utilise **Spark 3.5.1 + Delta Lake 3.1.0 + MinIO via S3A**, orchestrés par **Docker Compose**, avec Kafka, NiFi, Airflow, MLflow, Superset, Prometheus/Grafana et un catalogue de gouvernance ; les principaux flux sont testés sur mocks et **35 814 trades Binance réels** ont traversé NiFi → Kafka → Bronze → Silver → Gold.

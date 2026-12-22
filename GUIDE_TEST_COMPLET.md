@@ -58,7 +58,7 @@ a2e475e feat(mlops): add MLflow registry task, Superset bootstrap, Grafana monit
 ### 2.1. Socle données
 
 ```powershell
-docker compose --profile core up -d minio kafka spark-master spark-worker spark-thrift
+docker compose --profile core up -d minio kafka spark-master spark-worker spark-thrift nifi
 ```
 
 ### 2.2. MLOps
@@ -73,7 +73,7 @@ docker compose --profile mlops up -d mlflow airflow
 docker compose --profile viz up -d prometheus cadvisor kafka-exporter grafana superset
 ```
 
-> NiFi n'est pas inclus dans cette commande : son image est lourde et le flux WebSocket n'a pas été validé. Pour le lancer plus tard : `docker compose --profile core up -d nifi`.
+> NiFi est inclus et son flux a été validé le 22/12/2026. Son image est lourde (~3 Go) : le premier démarrage peut prendre plusieurs minutes. Voir [docs/NIFI.md](docs/NIFI.md).
 
 ### 2.4. Vérifier les conteneurs
 
@@ -84,7 +84,7 @@ docker compose --profile core --profile mlops --profile viz ps
 Services attendus :
 
 ```text
-minio, kafka, spark-master, spark-worker, spark-thrift,
+minio, kafka, spark-master, spark-worker, spark-thrift, nifi,
 mlflow, airflow,
 grafana, prometheus, cadvisor, kafka-exporter, superset
 ```
@@ -100,6 +100,7 @@ Attendre 30 à 60 secondes après le démarrage. Superset peut rester quelques s
 | MinIO | http://localhost:9001 | `minioadmin / minioadmin123` |
 | Spark UI | http://localhost:8081 | — |
 | Spark Thrift | `localhost:10000` | — |
+| NiFi | https://localhost:8443/nifi | `admin / adminadminadmin` |
 | Airflow | http://localhost:8080 | voir logs / fichier de mot de passe |
 | MLflow | http://localhost:5000 | — |
 | Superset | http://localhost:8088 | `admin / admin` |
@@ -401,18 +402,74 @@ lakehouse
 
 ---
 
-## 14. Test avancé M1 : Kafka → Bronze → Silver
+## 14. Tester NiFi réel : WebSocket Binance → Kafka → Bronze → Silver → Gold
+
+Le flux NiFi est déjà importé dans le volume Docker sous le groupe `Binance_Ingestion`. Ses processeurs sont volontairement arrêtés pour ne pas remplir le disque.
+
+### 14.1. Démarrer NiFi et le flux
+
+```powershell
+docker compose --profile core up -d nifi
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\nifi_flow.ps1 -Action start
+```
+
+Interface : **https://localhost:8443/nifi** (`admin / adminadminadmin`).
+
+### 14.2. Démarrer les consommateurs Bronze et Silver
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\realtime_consumers.ps1 -Action start
+```
+
+Attendre 1 à 2 minutes.
+
+### 14.3. Vérifier Kafka
+
+```powershell
+docker exec projet-bigdata-binance-kafka-1 /opt/kafka/bin/kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic binance.trades.raw
+docker exec projet-bigdata-binance-kafka-1 timeout 10 /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic binance.trades.raw --max-messages 2
+```
+
+Tu dois voir des messages réels `{"stream":"...@trade","data":{...}}`.
+
+### 14.4. Vérifier Bronze, Silver et les 4 symboles
+
+```powershell
+docker exec -e HOME=/tmp projet-bigdata-binance-spark-thrift-1 /opt/spark/bin/beeline `
+  -u "jdbc:hive2://localhost:10000/default" -n spark --silent=true `
+  -e 'SELECT (SELECT COUNT(*) FROM delta.`s3a://lakehouse/bronze/trades`) AS bronze, (SELECT COUNT(*) FROM delta.`s3a://lakehouse/silver/trades`) AS silver;'
+
+docker exec -e HOME=/tmp projet-bigdata-binance-spark-thrift-1 /opt/spark/bin/beeline `
+  -u "jdbc:hive2://localhost:10000/default" -n spark --silent=true `
+  -e 'SELECT symbol, COUNT(*) AS n FROM delta.`s3a://lakehouse/silver/trades` GROUP BY symbol ORDER BY symbol;'
+```
+
+Attendu : compteurs Bronze et Silver égaux, 4 symboles (`BNBUSDT`, `BTCUSDT`, `ETHUSDT`, `SOLUSDT`).
+
+### 14.5. Arrêter proprement
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\nifi_flow.ps1 -Action stop
+Start-Sleep -Seconds 45
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\realtime_consumers.ps1 -Action stop
+```
+
+Le test de validation du 22/12/2026 a produit **35 814 trades réels** : topic Kafka à l'offset 35 814, Bronze = Silver = 35 814, Gold NiFi dédié 28 lignes en 1 min / 12 en 5 min / 4 en 1 h. Détails : [docs/NIFI.md](docs/NIFI.md).
+
+---
+
+## 15. Test avancé M1 : injection manuelle Kafka → Bronze → Silver
 
 Ce test utilise un seul trade, puis nettoie les données. Il prouve que M1 fonctionne réellement avec Kafka.
 
-### 14.1. Produire un trade
+### 15.1. Produire un trade
 
 ```powershell
 $payload = '{"e":"trade","E":1735689600123,"s":"BTCUSDT","t":999000001,"p":"96000.12000000","q":"0.01500000","T":1735689600110,"m":false}'
 $payload | docker exec -i projet-bigdata-binance-kafka-1 /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server localhost:9092 --topic binance.trades.raw
 ```
 
-### 14.2. Lancer Bronze puis Silver
+### 15.2. Lancer Bronze puis Silver
 
 ```powershell
 docker rm -f m1-bronze-test m1-silver-test 2>$null | Out-Null
@@ -457,7 +514,7 @@ docker exec -e HOME=/tmp projet-bigdata-binance-spark-thrift-1 /opt/spark/bin/be
   -e 'SELECT trade_id, symbol, price, quantity, event_time FROM delta.`s3a://lakehouse/silver/trades` LIMIT 3;'
 ```
 
-### 14.3. Nettoyer le test
+### 15.3. Nettoyer le test
 
 ```powershell
 docker stop m1-bronze-test m1-silver-test | Out-Null
@@ -477,7 +534,7 @@ docker exec projet-bigdata-binance-kafka-1 /opt/kafka/bin/kafka-topics.sh --boot
 
 ---
 
-## 15. Arrêter les services
+## 16. Arrêter les services
 
 ```powershell
 docker compose --profile core --profile mlops --profile viz down
@@ -487,7 +544,7 @@ Les volumes restent : les données et dashboards seront toujours là au prochain
 
 ---
 
-## 16. Réinitialisation complète (optionnel, destructif)
+## 17. Réinitialisation complète (optionnel, destructif)
 
 À ne faire que si tu veux repartir de zéro :
 
@@ -510,10 +567,11 @@ Après un reset, il faut refaire :
 - `setup_minio_rbac.ps1` et `run_governance.ps1` ;
 - initialisation Superset ;
 - chown du volume MLflow et reconstruction éventuelle des images.
+- réimport du flux NiFi `nifi/NiFi_Flow.json` et activation des deux services SSL/WebSocket.
 
 ---
 
-## 17. Ordre de test recommandé
+## 18. Ordre de test recommandé
 
 1. `docker info`
 2. démarrer les trois profils
@@ -528,11 +586,12 @@ Après un reset, il faut refaire :
 11. MLflow UI
 12. Superset dashboard
 13. Grafana dashboard
-14. MinIO console
+14. `scripts\nifi_flow.ps1` + `scripts\realtime_consumers.ps1` (NiFi réel)
+15. MinIO console
 
 ---
 
-## 18. Problèmes fréquents
+## 19. Problèmes fréquents
 
 | Problème | Cause | Solution |
 |---|---|---|
@@ -550,12 +609,13 @@ Après un reset, il faut refaire :
 
 ---
 
-## 19. Documentation de référence
+## 20. Documentation de référence
 
 - [README.md](README.md)
 - [INTEGRATION.md](INTEGRATION.md)
 - [docs/GOVERNANCE.md](docs/GOVERNANCE.md)
 - [docs/MLFLOW.md](docs/MLFLOW.md)
+- [docs/NIFI.md](docs/NIFI.md)
 - [docs/SUPERSET.md](docs/SUPERSET.md)
 - [docs/MONITORING.md](docs/MONITORING.md)
 - [docs/SECURITY.md](docs/SECURITY.md)

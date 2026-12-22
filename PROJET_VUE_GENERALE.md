@@ -431,22 +431,24 @@ aux mocks et aux contrats de données.
 - MLflow : runs et modèle `binance_direction_gbt` enregistrés ;
 - Superset : connexion Thrift, dataset et dashboard initial ;
 - Prometheus + cAdvisor + Kafka Exporter + dashboard Grafana ;
+- NiFi connecté au WebSocket Binance réel (4 paires `@trade`) → Kafka → Bronze → Silver → Gold dédié ;
+- 35 814 trades réels traités lors du test du 22/12/2026 ;
 - validation par requêtes Spark SQL ;
 - documentation de démarrage et de dépannage.
 
 ### 13.2. Ce qui est prévu mais pas encore opérationnel
 
-- NiFi + Kafka (ingestion réelle) ;
-- Bronze et Silver réels ;
 - Great Expectations ;
-- NiFi réellement connecté au WebSocket Binance ;
+- streams NiFi `@kline` et `@depth` (le stream `@trade` est validé) ;
+- depth réel dans Silver/Gold ;
 - validation visuelle complète des dashboards Superset/Grafana ;
 - alertes Prometheus et métriques JMX Spark ;
 - OpenMetadata complet (le catalogue local est exportable) ;
 - activation de GX dans l’image Spark.
 
-Autrement dit : **le périmètre M2, l'intégration M3 et la gouvernance fonctionnent sur
-les mocks ; l'ingestion NiFi réelle et les dashboards complets restent à finaliser.**
+Autrement dit : **le périmètre M2, l'intégration M3, la gouvernance et l'ingestion
+NiFi réelle des trades fonctionnent ; les dashboards complets et les autres flux
+NiFi restent à finaliser.**
 
 ---
 

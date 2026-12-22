@@ -24,7 +24,7 @@ python -c "import pandas, numpy, pyarrow; print('Python OK')"
 
 Résultat attendu : une version Docker et `linux`, puis `Python OK`.
 
-> Kafka, NiFi, Airflow, MLflow, Superset et Grafana ne sont **pas nécessaires** pour ce qui a été fait.
+> Kafka, NiFi, Airflow, MLflow, Superset et Grafana sont intégrés et validés ; pour le mock + Gold seul, ils ne sont pas nécessaires. Voir [docs/NIFI.md](docs/NIFI.md) pour l'ingestion réelle.
 
 ---
 
@@ -199,6 +199,7 @@ docker exec projet-bigdata-binance-airflow-1 bash -lc `
 | MinIO | http://localhost:9001 | minioadmin / minioadmin123 |
 | Spark UI | http://localhost:8081 | — |
 | Spark Thrift | localhost:10000 | — |
+| NiFi | https://localhost:8443/nifi | admin / adminadminadmin |
 | Airflow | http://localhost:8080 | admin (mot de passe généré au démarrage) |
 | MLflow | http://localhost:5000 | — |
 | Superset | http://localhost:8088 | admin / admin |
@@ -302,17 +303,15 @@ docker compose --profile core down -v
 
 ---
 
-## Ce qui n'est pas encore démarré
+## Ce qui n'est pas encore validé ou démarré
 
-Ces briques existent dans l'architecture cible mais ne sont pas nécessaires pour le mock + Gold :
+Les briques principales (Kafka, NiFi, Airflow, MLflow, Superset, Grafana et Prometheus) sont opérationnelles. Restent :
 
-- Kafka et NiFi (ingestion réelle) ;
-- Great Expectations (qualité) ;
-- Airflow (orchestration) ;
-- MLflow (suivi ML) ;
-- Superset, Grafana, Prometheus (BI et monitoring).
-
-Elles seront ajoutées dans les étapes suivantes.
+- les streams NiFi `@kline` et `@depth` (le stream `@trade` est validé) ;
+- Great Expectations comme moteur actif ;
+- OpenMetadata complet ;
+- alertes Prometheus/Alertmanager et métriques JMX Spark ;
+- TLS MinIO, KMS/Vault et rotation des secrets.
 
 ---
 

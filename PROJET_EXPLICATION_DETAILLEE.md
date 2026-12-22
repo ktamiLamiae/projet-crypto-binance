@@ -1032,11 +1032,11 @@ Puis `http://localhost:8088` et `http://localhost:3000`.
 
 ### Priorité 1 — chaîne de données réelle
 
-1. NiFi : template WebSocket → Kafka.
-2. Kafka : vérifier KRaft, topics, rétention.
-3. Spark Bronze streaming Kafka → Delta.
-4. Great Expectations + quarantaine.
-5. Silver réelle.
+1. [FAIT] NiFi : WebSocket Binance `@trade` → Kafka (4 paires, 35 814 trades) ; [RESTE] klines/depth.
+2. [FAIT] Kafka : topic `binance.trades.raw` alimenté et consommé.
+3. [FAIT] Spark Bronze streaming Kafka → Delta.
+4. [RESTE] Great Expectations + quarantaine.
+5. [FAIT] Silver sur trades réels ; [RESTE] depth/réel.
 
 ### Priorité 2 — Gold et analytics (fait côté M2 sur mock)
 
@@ -1071,10 +1071,10 @@ Puis `http://localhost:8088` et `http://localhost:3000`.
 
 ## 17. Critères d'acceptation
 
-- [ ] NiFi pousse au moins les trades de 4 paires dans Kafka.
-- [x] Bronze contient le payload brut + métadonnées (test 1 trade Kafka).
+- [x] NiFi pousse les trades de 4 paires dans Kafka (35 814 messages réels).
+- [x] Bronze contient le payload brut + métadonnées (Kafka réel : 35 814 lignes).
 - [ ] GX rejette les lignes invalides vers la quarantaine.
-- [x] Silver est typée et dédupliquée (test 1 trade Kafka).
+- [x] Silver est typée et dédupliquée (Kafka réel : 35 814 lignes, 4 symboles).
 - [x] Gold 1 min / 5 min / 1 h est produit.
 - [x] Thrift expose Gold.
 - [ ] Superset affiche prix, volumes, prédictions.
@@ -1104,5 +1104,6 @@ Le projet combine plusieurs métiers :
 Le périmètre M2 est exécuté sur mock : **Gold 1 min / 5 min / 1 h → Thrift →
 features → MLlib/backtest → prédictions**. L'intégration M1/M3 et la gouvernance
 sont en place : Airflow, MLflow, Superset, Prometheus/Grafana, qualité, catalogue,
-lignage, RBAC et PIA. Restent principalement l'ingestion NiFi réelle, des dashboards
+lignage, RBAC et PIA. L'ingestion NiFi → Kafka → Bronze → Silver → Gold a été
+validée avec 35 814 trades réels. Restent les streams klines/depth, des dashboards
 plus complets, l'activation de GX, OpenMetadata et le durcissement TLS/KMS.

@@ -220,7 +220,31 @@ Correction du générateur, régénération des mocks, Gold et ML, puis contrôl
 - Prometheus + cAdvisor + Kafka Exporter + Grafana : dashboard `binance-platform` provisionné ;
 - DAGs Airflow : `binance_governance` et `binance_pipeline` exécutés avec succès.
 
-Les difficultés associées sont décrites aux sections 3.14 à 3.17.
+Les difficultés associées sont décrites aux sections 3.14 à 3.19.
+
+### 2.7. Step 6 — validation NiFi en conditions réelles
+
+Le flux NiFi a été importé dans le groupe `Binance_Ingestion`, corrigé et exécuté :
+
+- 2 processeurs : `ConnectWebSocket` → `PublishKafka_2_6` ;
+- 2 services : `StandardRestrictedSSLContextService` et `JettyWebSocketClient` ;
+- 4 paires Binance en `@trade` ;
+- topic `binance.trades.raw`, `acks=all` ;
+- JSON combiné Binance (`stream` + `data`) conservé en Bronze et décodé par Silver.
+
+Résultat mesuré le 22/12/2026 :
+
+- 35 814 messages dans Kafka ;
+- 35 814 lignes Bronze ;
+- 35 814 lignes Silver, 4 symboles ;
+- Gold dédié : 28 lignes 1 min, 12 lignes 5 min, 4 lignes 1 h ;
+- plage d'événements : 14:42:20 → 14:50:31.
+
+Le flux est arrêté après validation pour éviter de remplir le disque ; il se
+redémarre avec `scripts/nifi_flow.ps1` et les consommateurs avec
+`scripts/realtime_consumers.ps1`.
+
+Documentation : [docs/NIFI.md](docs/NIFI.md).
 
 ---
 
@@ -709,6 +733,61 @@ Utiliser une `WebSession` PowerShell pour le login, récupérer
 
 ---
 
+### 3.18. NiFi : services invalides après import du template
+
+**Symptôme**
+
+Après import du template, le groupe contenait 1 processeur invalide et aucun
+service actif. Les références pointaient vers des services désactivés ; le
+service SSL avait des propriétés optionnelles vides (`Keystore Type`, `proxy-port`,
+etc.) et aucun mot de passe de truststore.
+
+**Cause**
+
+Le template exporté ne contenait pas les services effectivement créés ou leurs
+valeurs sensibles. NiFi refuse un service SSL avec un `Keystore Type` vide et un
+mot de passe de truststore absent.
+
+**Solution**
+
+- recréer `StandardRestrictedSSLContextService` et `JettyWebSocketClient` via l'API ;
+- utiliser `/opt/java/openjdk/lib/security/cacerts` (JKS, mot de passe `changeit`) ;
+- supprimer les propriétés optionnelles vides (mettre `null`) ;
+- reconnecter `ConnectWebSocket` au nouveau service ;
+- passer `acks=all`, démarrer les processeurs, exporter le flux corrigé vers
+  `nifi/NiFi_Flow.json`.
+
+**Résultat**
+
+Le flux importé et exécuté produit des messages réels dans Kafka.
+
+---
+
+### 3.19. NiFi envoie une enveloppe JSON combinée
+
+**Constat**
+
+Avec `/stream?streams=...`, un message NiFi ressemble à :
+
+```json
+{"stream":"solusdt@trade","data":{"e":"trade","s":"SOLUSDT",...}}
+```
+
+et non à l'objet `trade` plat.
+
+**Traitement**
+
+Bronze conserve le JSON brut. Silver décode déjà l'enveloppe `envelope.data` et
+conserve aussi le fallback `flat` pour l'ancien format. Aucun changement de code
+n'a été nécessaire.
+
+**Leçon**
+
+Un contrat d'ingestion doit être testé avec le format réellement produit par le
+producteur, pas seulement avec le payload simplifié du mock.
+
+---
+
 ## 4. Ce que le dépôt contient aujourd'hui
 
 | Élément | État |
@@ -732,7 +811,9 @@ Utiliser une `WebSession` PowerShell pour le login, récupérer
 | `PROJET_VUE_GENERALE.md` | rédigé |
 | `PROJET_EXPLICATION_DETAILLEE.md` | rédigé |
 | `RETOUR_EXPERIENCE.md` | ce document |
-| `nifi/NiFi_Flow.json` | template ConnectWebSocket → PublishKafka |
+| `nifi/NiFi_Flow.json` | flux NiFi corrigé et validé (4 paires @trade) |
+| `scripts/nifi_flow.ps1`, `scripts/realtime_consumers.ps1` | démarrage/arrêt du flux et des consommateurs |
+| `docs/NIFI.md` | validation et mode d'emploi NiFi |
 | `great_expectations/gx_validation.py` | suite GX adaptée, optionnelle |
 | `airflow/dags/pipeline_dag.py` | DAG testé (Gold → features → train → MLflow → inférence) |
 | `airflow/dags/governance_dag.py` | DAG gouvernance testé (qualité → catalogue) |
@@ -763,25 +844,25 @@ Utiliser une `WebSession` PowerShell pour le login, récupérer
 
 ### 5.1. Priorité haute
 
-1. Brancher NiFi réel → Kafka (template prêt, flux non lancé).
+1. Étendre NiFi aux streams `@kline` et `@depth` (le stream `@trade` est validé).
 2. Activer Great Expectations avec une image Python ≥ 3.10.
 3. Remplacer le mock depth par le depth Silver réel.
-4. Brancher les jobs sur les comptes RBAC au lieu du compte root.
+4. Étendre les comptes RBAC aux jobs de gouvernance et à l'infrastructure (Gold/ML sont déjà branchés).
 5. Optionnel : intégrer les archives data.binance.vision.
 
 ### 5.2. Priorité moyenne
 
 6. Volatilité réalisée sur rendements log.
 7. Bandes de Bollinger et backtest plus réaliste.
-8. Superset et dashboards.
-9. Intégration MLflow avec les scripts M2.
+8. Compléter les dashboards Superset.
+9. Industrialiser MLflow (PostgreSQL, auth, artefacts S3).
 
 ### 5.3. Priorité basse / gouvernance
 
-10. Dashboards Grafana / métriques Prometheus.
+10. Alertes Prometheus/Alertmanager et métriques JMX Spark.
 11. Déployer OpenMetadata (le catalogue JSON est prêt).
 12. TLS MinIO, KMS/Vault, rotation des secrets.
-13. Planifier VACUUM dans Airflow.
+13. Planifier le DAG de rétention VACUUM dans Airflow.
 
 ---
 
@@ -820,10 +901,12 @@ Utiliser une `WebSession` PowerShell pour le login, récupérer
 ## 8. Conclusion
 
 Le projet n'est pas « fini » au sens de la chaîne de production, mais le **périmètre M2**,
-l'**intégration M1/M3** et la **gouvernance** sont désormais exécutés et testés sur mock :
-Gold 1 min / 5 min / 1 h, carnet d'ordres, Thrift, features, MLlib, backtest, prédictions,
-Airflow, qualité, catalogue, lignage, RBAC et PIA. La suite est l'ingestion NiFi réelle,
-les dashboards Superset/Grafana et le branchement MLflow.
+l'**intégration M1/M3** et la **gouvernance** sont exécutés et testés : Gold 1 min / 5 min / 1 h,
+carnet d'ordres, Thrift, features, MLlib, backtest, prédictions, Airflow, qualité, catalogue,
+lignage, RBAC et PIA. L'ingestion **NiFi → Kafka → Bronze → Silver → Gold** a aussi été
+validée avec 35 814 trades Binance réels. La suite : étendre NiFi aux klines/depth,
+compléter les dashboards et déployer les briques de production (GX actif, OpenMetadata,
+alerting, TLS/KMS).
 
 L'expérience montre que les plus gros gains de temps viennent de :
 
