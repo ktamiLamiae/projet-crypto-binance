@@ -1,7 +1,7 @@
 # Image Spark du projet : Spark 3.5.1 + Delta 3.1.0 + connecteur S3A.
 # Les jars sont dans /opt/spark/jars pour être visibles par le driver,
 # les exécuteurs ET le Spark Thrift Server (classloader système).
-FROM apache/spark:3.5.1
+FROM spark:3.5.1-java17-python3
 
 USER root
 
@@ -25,7 +25,7 @@ RUN set -eux; \
 
 # PySpark MLlib a besoin de numpy côté driver Python.
 RUN pip3 install --no-cache-dir numpy==1.24.4
-
+RUN python3 -m pip install --no-cache-dir great_expectations==1.25.0
 # MLflow pour l'interface M3 (tracking + Model Registry).
 RUN pip3 install --no-cache-dir "mlflow==2.14.1"
 

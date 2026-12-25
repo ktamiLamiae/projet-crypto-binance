@@ -42,12 +42,14 @@ services:
     networks: [bigdata-net]
     user: "0:0"   # volume neuf : évite les erreurs de permission du user 1001
     entrypoint: ["/opt/bitnami/minio/bin/minio"]
-    command: ["server", "--address", ":9000", "--console-address", ":9001", "/bitnami/minio/data"]
-    ports: ["9000:9000", "9001:9001"]
+    command:
+      ["server", "--address", ":9000", "--console-address", ":9001", "/bitnami/minio/data"]
+    ports: ["9000:9000", "9002:9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    volumes: [minio-data:/bitnami/minio/data]
+    volumes:
+      - minio-data:/bitnami/minio/data
 
   nifi:
     image: apache/nifi:1.25.0
@@ -63,13 +65,23 @@ services:
       - ./nifi:/opt/nifi/templates
 
   spark-master:
+    build:
+      context: .
+      dockerfile: docker/spark/Dockerfile
     image: lakehouse-spark:3.5.1
     profiles: ["core"]
     networks: [bigdata-net]
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
     ports:
       - "7077:7077"
       - "8081:8080"
+    environment:
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     volumes:
       - ./spark_jobs:/opt/spark_jobs
       - ./mocks:/opt/mocks
@@ -95,8 +107,13 @@ services:
     image: lakehouse-spark:3.5.1
     profiles: ["core"]
     networks: [bigdata-net]
-    depends_on: [spark-master, minio]
+    depends_on:
+      spark-master:
+        condition: service_started
+      minio-init:
+        condition: service_completed_successfully
     environment:
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     # start-thriftserver.sh lance un daemon et rend la main : le conteneur

@@ -1,10 +1,3 @@
-"""Bronze : Kafka -> Delta Lake (Membre 1).
-
-Lit le topic des trades Binance, conserve le JSON brut et ajoute les
-métadonnées techniques. Écrit dans `s3a://lakehouse/bronze/trades`.
-
-Le job est prévu pour tourner en continu (spark-submit).
-"""
 from __future__ import annotations
 
 import os
