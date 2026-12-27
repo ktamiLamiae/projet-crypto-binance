@@ -845,24 +845,25 @@ producteur, pas seulement avec le payload simplifié du mock.
 ### 5.1. Priorité haute
 
 1. Étendre NiFi aux streams `@kline` et `@depth` (le stream `@trade` est validé).
-2. Activer Great Expectations avec une image Python ≥ 3.10.
-3. Remplacer le mock depth par le depth Silver réel.
-4. Étendre les comptes RBAC aux jobs de gouvernance et à l'infrastructure (Gold/ML sont déjà branchés).
-5. Optionnel : intégrer les archives data.binance.vision.
+2. Collecter plusieurs jours de trades réels puis réentraîner le modèle sur les Gold NiFi dédiés (voir `docs/REAL_DATA_ML.md`).
+3. Activer Great Expectations avec une image Python ≥ 3.10.
+4. Remplacer le mock depth par le depth Silver réel.
+5. Étendre les comptes RBAC aux jobs de gouvernance et à l'infrastructure (Gold/ML sont déjà branchés).
+6. Optionnel : intégrer les archives data.binance.vision.
 
 ### 5.2. Priorité moyenne
 
-6. Volatilité réalisée sur rendements log.
-7. Bandes de Bollinger et backtest plus réaliste.
-8. Compléter les dashboards Superset.
-9. Industrialiser MLflow (PostgreSQL, auth, artefacts S3).
+7. Volatilité réalisée sur rendements log.
+8. Bandes de Bollinger et backtest plus réaliste.
+9. Compléter les dashboards Superset.
+10. Industrialiser MLflow (PostgreSQL, auth, artefacts S3).
 
 ### 5.3. Priorité basse / gouvernance
 
-10. Alertes Prometheus/Alertmanager et métriques JMX Spark.
-11. Déployer OpenMetadata (le catalogue JSON est prêt).
-12. TLS MinIO, KMS/Vault, rotation des secrets.
-13. Planifier le DAG de rétention VACUUM dans Airflow.
+11. Alertes Prometheus/Alertmanager et métriques JMX Spark.
+12. Déployer OpenMetadata (le catalogue JSON est prêt).
+13. TLS MinIO, KMS/Vault, rotation des secrets.
+14. Planifier le DAG de rétention VACUUM dans Airflow.
 
 ---
 

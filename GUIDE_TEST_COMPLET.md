@@ -456,6 +456,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\realtime_consu
 
 Le test de validation du 22/12/2026 a produit **35 814 trades réels** : topic Kafka à l'offset 35 814, Bronze = Silver = 35 814, Gold NiFi dédié 28 lignes en 1 min / 12 en 5 min / 4 en 1 h. Détails : [docs/NIFI.md](docs/NIFI.md).
 
+> Ces 8 minutes de données réelles ne suffisent pas pour entraîner le modèle. Pour collecter un historique réel, recalculer les Gold réels et lancer l'entraînement sur les tables `*_nifi_*`, voir [docs/REAL_DATA_ML.md](docs/REAL_DATA_ML.md).
+
 ---
 
 ## 15. Test avancé M1 : injection manuelle Kafka → Bronze → Silver
@@ -616,6 +618,7 @@ Après un reset, il faut refaire :
 - [docs/GOVERNANCE.md](docs/GOVERNANCE.md)
 - [docs/MLFLOW.md](docs/MLFLOW.md)
 - [docs/NIFI.md](docs/NIFI.md)
+- [docs/REAL_DATA_ML.md](docs/REAL_DATA_ML.md)
 - [docs/SUPERSET.md](docs/SUPERSET.md)
 - [docs/MONITORING.md](docs/MONITORING.md)
 - [docs/SECURITY.md](docs/SECURITY.md)

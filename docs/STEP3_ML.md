@@ -1,5 +1,9 @@
 # Step 3 — Feature engineering, MLlib, évaluation et backtest
 
+> Tous les scores de ce document sont calculés sur les données **mock**. Pour la
+> procédure d'entraînement sur les données réelles collectées par NiFi, voir
+> [REAL_DATA_ML.md](REAL_DATA_ML.md).
+
 **Rôle** : Membre 2 — Analytics & ML  
 **Périmètre** : `build_features.py`, `train_ml_model.py`, `batch_inference.py`  
 **Hors périmètre M2** : déploiement MLflow, logging des runs MLflow, Model Registry et DAG Airflow (M3).

@@ -7,6 +7,11 @@ param(
     [string]$ModelType = "gbt",
     [string]$ModelVersion = "gbt_v1",
     [double]$CostBps = 1.0,
+    [string]$InputGoldPath = "s3a://lakehouse/gold/market_metrics_1m",
+    [string]$FeaturesPath = "s3a://lakehouse/gold/ml_features_1m",
+    [string]$MetricsPath = "s3a://lakehouse/gold/ml_runs",
+    [string]$PredictionsPath = "s3a://lakehouse/gold/ml_predictions",
+    [string]$ModelPath = "",
     [switch]$UseRbac
 )
 
@@ -37,10 +42,10 @@ if ($LASTEXITCODE -ne 0) {
     if ($LASTEXITCODE -ne 0) { throw "Build de l'image Spark impossible" }
 }
 
-$featuresPath = "s3a://lakehouse/gold/ml_features_1m"
-$modelPath = "s3a://lakehouse/models/$ModelVersion"
-$metricsPath = "s3a://lakehouse/gold/ml_runs"
-$predictionsPath = "s3a://lakehouse/gold/ml_predictions"
+$featuresPath = $FeaturesPath
+$modelPath = if ($ModelPath) { $ModelPath } else { "s3a://lakehouse/models/$ModelVersion" }
+$metricsPath = $MetricsPath
+$predictionsPath = $PredictionsPath
 
 $spark = @(
     "run", "--rm", "--network", $network,
@@ -56,7 +61,7 @@ $spark = @(
 )
 
 Write-Host "== 1. Feature engineering ==" -ForegroundColor Cyan
-$args1 = $spark + @("/opt/spark_jobs/build_features.py", "--input-path", "s3a://lakehouse/gold/market_metrics_1m", "--output-path", $featuresPath)
+$args1 = $spark + @("/opt/spark_jobs/build_features.py", "--input-path", $InputGoldPath, "--output-path", $featuresPath)
 docker @args1
 if ($LASTEXITCODE -ne 0) { throw "build_features.py a échoué" }
 

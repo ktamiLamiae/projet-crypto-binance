@@ -213,3 +213,7 @@ Les tables mocks `gold/market_metrics_*` restent intactes.
 - NiFi utilise les identifiants de démonstration du compose : à changer.
 - L'ingestion continue n'est pas laissée active par défaut pour éviter de
   remplir le disque.
+
+Pour transformer cet historique réel en dataset d'entraînement et évaluer le
+modèle, suivre [REAL_DATA_ML.md](REAL_DATA_ML.md). Les 8 minutes actuelles sont
+insuffisantes pour un entraînement crédible.
