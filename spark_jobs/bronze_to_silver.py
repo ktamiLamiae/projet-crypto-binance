@@ -1,5 +1,6 @@
-
 from __future__ import annotations
+
+import sys
 
 from pyspark.sql import functions as F
 from pyspark.sql.types import (
@@ -105,6 +106,8 @@ def build_parsed():
 
 def main():
     spark, deduped, invalid_stream = build_parsed()
+    once = "--once" in sys.argv
+    trigger = {"availableNow": True} if once else {"processingTime": "30 seconds"}
 
     def process_invalid_batch(df, batch_id):
         if df.isEmpty():
@@ -155,7 +158,7 @@ def main():
         invalid_stream.writeStream
         .foreachBatch(process_invalid_batch)
         .option("checkpointLocation", INVALID_CHECKPOINT)
-        .trigger(processingTime="30 seconds")
+        .trigger(**trigger)
         .start()
     )
 
@@ -163,12 +166,17 @@ def main():
         deduped.writeStream
         .foreachBatch(process_valid_batch)
         .option("checkpointLocation", SILVER_CHECKPOINT)
-        .trigger(processingTime="30 seconds")
+        .trigger(**trigger)
         .start()
     )
 
     print("Bronze -> Silver démarré (Great Expectations obligatoire).")
-    spark.streams.awaitAnyTermination()
+    if once:
+        invalid_query.awaitTermination()
+        silver_query.awaitTermination()
+        spark.stop()
+    else:
+        spark.streams.awaitAnyTermination()
 
 
 if __name__ == "__main__":

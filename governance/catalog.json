@@ -1,41 +1,9 @@
 {
-  "catalog_version": "1.0",
+  "catalog_version": "1.1",
   "domain": "Crypto Market Analytics",
   "owner": "Trinome Big Data - M1/M2/M3",
-  "updated_at": "2026-12-21",
+  "updated_at": "2026-12-27",
   "datasets": [
-    {
-      "id": "mock.silver.trades",
-      "name": "Mock Silver trades",
-      "layer": "Silver (mock)",
-      "owner": "M2",
-      "description": "50 000 transactions Binance simulées, point de départ du développement M2.",
-      "format": "delta",
-      "location": "s3a://lakehouse/mock/silver/trades",
-      "classification": "public",
-      "contains_pii": false,
-      "retention_days": 90,
-      "partitioned_by": [],
-      "upstream": ["mock.trades.generator"],
-      "downstream": ["gold.market_metrics_1m", "gold.market_metrics_5m", "gold.market_metrics_1h"],
-      "quality_checks": ["mock_silver_not_empty", "mock_silver_unique", "mock_silver_price_positive", "mock_silver_quantity_positive", "mock_silver_symbol_valid", "mock_silver_quote_consistent"]
-    },
-    {
-      "id": "mock.silver.depth",
-      "name": "Mock Silver depth",
-      "layer": "Silver (mock)",
-      "owner": "M2",
-      "description": "9 928 snapshots de carnet d'ordres simulés (best bid/ask + volumes).",
-      "format": "delta",
-      "location": "s3a://lakehouse/mock/silver/depth",
-      "classification": "public",
-      "contains_pii": false,
-      "retention_days": 90,
-      "partitioned_by": [],
-      "upstream": ["mock.depth.generator"],
-      "downstream": ["gold.market_metrics_1m", "gold.market_metrics_5m", "gold.market_metrics_1h"],
-      "quality_checks": ["mock_depth_not_empty", "mock_depth_spread_valid"]
-    },
     {
       "id": "bronze.trades",
       "name": "Bronze trades",
@@ -47,10 +15,19 @@
       "classification": "public",
       "contains_pii": false,
       "retention_days": 30,
-      "partitioned_by": ["ingestion_date"],
-      "upstream": ["kafka.binance.trades.raw"],
-      "downstream": ["silver.trades", "quarantine.trades"],
-      "quality_checks": ["bronze_trades_not_empty_optional"]
+      "partitioned_by": [
+        "ingestion_date"
+      ],
+      "upstream": [
+        "kafka.binance.trades.raw"
+      ],
+      "downstream": [
+        "silver.trades",
+        "quarantine.trades"
+      ],
+      "quality_checks": [
+        "bronze_trades_not_empty_optional"
+      ]
     },
     {
       "id": "silver.trades",
@@ -63,10 +40,25 @@
       "classification": "public",
       "contains_pii": false,
       "retention_days": 90,
-      "partitioned_by": ["symbol"],
-      "upstream": ["bronze.trades"],
-      "downstream": ["gold.market_metrics_1m", "gold.market_metrics_5m", "gold.market_metrics_1h"],
-      "quality_checks": ["silver_not_empty_optional"]
+      "partitioned_by": [
+        "symbol"
+      ],
+      "upstream": [
+        "bronze.trades"
+      ],
+      "downstream": [
+        "gold.market_metrics_1m",
+        "gold.market_metrics_5m",
+        "gold.market_metrics_1h"
+      ],
+      "quality_checks": [
+        "silver_not_empty",
+        "silver_unique",
+        "silver_price_positive",
+        "silver_quantity_positive",
+        "silver_symbol_valid",
+        "silver_quote_consistent"
+      ]
     },
     {
       "id": "quarantine.trades",
@@ -80,7 +72,9 @@
       "contains_pii": false,
       "retention_days": 30,
       "partitioned_by": [],
-      "upstream": ["bronze.trades"],
+      "upstream": [
+        "bronze.trades"
+      ],
       "downstream": [],
       "quality_checks": []
     },
@@ -95,9 +89,17 @@
       "classification": "public",
       "contains_pii": false,
       "retention_days": 30,
-      "partitioned_by": ["symbol"],
-      "upstream": ["kafka.binance.depth.raw"],
-      "downstream": ["gold.market_metrics_1m", "gold.market_metrics_5m", "gold.market_metrics_1h"],
+      "partitioned_by": [
+        "symbol"
+      ],
+      "upstream": [
+        "kafka.binance.depth.raw"
+      ],
+      "downstream": [
+        "gold.market_metrics_1m",
+        "gold.market_metrics_5m",
+        "gold.market_metrics_1h"
+      ],
       "quality_checks": []
     },
     {
@@ -111,10 +113,22 @@
       "classification": "public",
       "contains_pii": false,
       "retention_days": 365,
-      "partitioned_by": ["symbol"],
-      "upstream": ["silver.trades", "mock.silver.trades", "mock.silver.depth", "silver.depth"],
-      "downstream": ["gold.ml_features_1m"],
-      "quality_checks": ["gold_1m_not_empty", "gold_1m_ohlc", "gold_1m_volume", "gold_1m_vwap"]
+      "partitioned_by": [
+        "symbol"
+      ],
+      "upstream": [
+        "silver.trades",
+        "silver.depth"
+      ],
+      "downstream": [
+        "gold.ml_features_1m"
+      ],
+      "quality_checks": [
+        "gold_1m_not_empty",
+        "gold_1m_ohlc",
+        "gold_1m_volume",
+        "gold_1m_vwap"
+      ]
     },
     {
       "id": "gold.market_metrics_5m",
@@ -127,10 +141,22 @@
       "classification": "public",
       "contains_pii": false,
       "retention_days": 365,
-      "partitioned_by": ["symbol"],
-      "upstream": ["silver.trades", "mock.silver.trades", "mock.silver.depth", "silver.depth"],
-      "downstream": ["superset.dashboards"],
-      "quality_checks": ["gold_5m_not_empty", "gold_5m_ohlc", "gold_5m_volume", "gold_5m_vwap", "gold_5m_orderbook"]
+      "partitioned_by": [
+        "symbol"
+      ],
+      "upstream": [
+        "silver.trades",
+        "silver.depth"
+      ],
+      "downstream": [
+        "superset.dashboards"
+      ],
+      "quality_checks": [
+        "gold_5m_not_empty",
+        "gold_5m_ohlc",
+        "gold_5m_volume",
+        "gold_5m_vwap"
+      ]
     },
     {
       "id": "gold.market_metrics_1h",
@@ -143,10 +169,17 @@
       "classification": "public",
       "contains_pii": false,
       "retention_days": 365,
-      "partitioned_by": ["symbol"],
-      "upstream": ["silver.trades", "mock.silver.trades", "mock.silver.depth", "silver.depth"],
+      "partitioned_by": [
+        "symbol"
+      ],
+      "upstream": [
+        "silver.trades",
+        "silver.depth"
+      ],
       "downstream": [],
-      "quality_checks": ["gold_1h_not_empty"]
+      "quality_checks": [
+        "gold_1h_not_empty"
+      ]
     },
     {
       "id": "gold.ml_features_1m",
@@ -159,10 +192,21 @@
       "classification": "public",
       "contains_pii": false,
       "retention_days": 365,
-      "partitioned_by": ["symbol"],
-      "upstream": ["gold.market_metrics_1m"],
-      "downstream": ["models.gbt_v1", "gold.ml_predictions"],
-      "quality_checks": ["features_not_empty", "features_label_binary", "features_rsi_bounds"]
+      "partitioned_by": [
+        "symbol"
+      ],
+      "upstream": [
+        "gold.market_metrics_1m"
+      ],
+      "downstream": [
+        "models.gbt_v1",
+        "gold.ml_predictions"
+      ],
+      "quality_checks": [
+        "features_not_empty",
+        "features_label_binary",
+        "features_rsi_bounds"
+      ]
     },
     {
       "id": "gold.ml_runs",
@@ -176,8 +220,12 @@
       "contains_pii": false,
       "retention_days": 730,
       "partitioned_by": [],
-      "upstream": ["gold.ml_features_1m"],
-      "downstream": ["mlflow"],
+      "upstream": [
+        "gold.ml_features_1m"
+      ],
+      "downstream": [
+        "mlflow"
+      ],
       "quality_checks": []
     },
     {
@@ -191,10 +239,21 @@
       "classification": "public",
       "contains_pii": false,
       "retention_days": 365,
-      "partitioned_by": ["symbol"],
-      "upstream": ["gold.ml_features_1m", "models.gbt_v1"],
-      "downstream": ["superset.dashboards"],
-      "quality_checks": ["predictions_not_empty", "predictions_probability_bounds", "predictions_version_present"]
+      "partitioned_by": [
+        "symbol"
+      ],
+      "upstream": [
+        "gold.ml_features_1m",
+        "models.gbt_v1"
+      ],
+      "downstream": [
+        "superset.dashboards"
+      ],
+      "quality_checks": [
+        "predictions_not_empty",
+        "predictions_probability_bounds",
+        "predictions_version_present"
+      ]
     },
     {
       "id": "governance.quality_results",
@@ -208,8 +267,19 @@
       "contains_pii": false,
       "retention_days": 730,
       "partitioned_by": [],
-      "upstream": ["gold.market_metrics_1m", "gold.market_metrics_5m", "gold.market_metrics_1h", "gold.ml_features_1m", "gold.ml_predictions", "mock.silver.trades", "mock.silver.depth"],
-      "downstream": ["superset.dashboards", "audit"],
+      "upstream": [
+        "bronze.trades",
+        "silver.trades",
+        "gold.market_metrics_1m",
+        "gold.market_metrics_5m",
+        "gold.market_metrics_1h",
+        "gold.ml_features_1m",
+        "gold.ml_predictions"
+      ],
+      "downstream": [
+        "superset.dashboards",
+        "audit"
+      ],
       "quality_checks": []
     },
     {
@@ -224,8 +294,12 @@
       "contains_pii": false,
       "retention_days": 730,
       "partitioned_by": [],
-      "upstream": ["governance/catalog.json"],
-      "downstream": ["openmetadata"],
+      "upstream": [
+        "governance/catalog.json"
+      ],
+      "downstream": [
+        "openmetadata"
+      ],
       "quality_checks": []
     },
     {
@@ -240,8 +314,12 @@
       "contains_pii": false,
       "retention_days": 730,
       "partitioned_by": [],
-      "upstream": ["governance/lineage.json"],
-      "downstream": ["openmetadata"],
+      "upstream": [
+        "governance/lineage.json"
+      ],
+      "downstream": [
+        "openmetadata"
+      ],
       "quality_checks": []
     }
   ]

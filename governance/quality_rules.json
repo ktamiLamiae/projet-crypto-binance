@@ -1,86 +1,6 @@
 {
-  "rules_version": "1.0",
+  "rules_version": "1.1",
   "rules": [
-    {
-      "name": "mock_silver_not_empty",
-      "dataset": "mock.silver.trades",
-      "layer": "Silver (mock)",
-      "description": "Le mock Silver trades contient des lignes",
-      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/trades`",
-      "operator": ">",
-      "threshold": 0,
-      "severity": "critical"
-    },
-    {
-      "name": "mock_silver_unique",
-      "dataset": "mock.silver.trades",
-      "layer": "Silver (mock)",
-      "description": "trade_id unique dans le mock Silver",
-      "sql": "SELECT COUNT(*) - COUNT(DISTINCT trade_id) AS value FROM delta.`s3a://lakehouse/mock/silver/trades`",
-      "operator": "==",
-      "threshold": 0,
-      "severity": "critical"
-    },
-    {
-      "name": "mock_silver_price_positive",
-      "dataset": "mock.silver.trades",
-      "layer": "Silver (mock)",
-      "description": "Tous les prix sont strictement positifs",
-      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/trades` WHERE price IS NULL OR price <= 0",
-      "operator": "==",
-      "threshold": 0,
-      "severity": "critical"
-    },
-    {
-      "name": "mock_silver_quantity_positive",
-      "dataset": "mock.silver.trades",
-      "layer": "Silver (mock)",
-      "description": "Toutes les quantités sont strictement positives",
-      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/trades` WHERE quantity IS NULL OR quantity <= 0",
-      "operator": "==",
-      "threshold": 0,
-      "severity": "critical"
-    },
-    {
-      "name": "mock_silver_symbol_valid",
-      "dataset": "mock.silver.trades",
-      "layer": "Silver (mock)",
-      "description": "Symboles dans la liste autorisée",
-      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/trades` WHERE symbol IS NULL OR symbol NOT IN ('BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT')",
-      "operator": "==",
-      "threshold": 0,
-      "severity": "critical"
-    },
-    {
-      "name": "mock_silver_quote_consistent",
-      "dataset": "mock.silver.trades",
-      "layer": "Silver (mock)",
-      "description": "quote_volume cohérent avec price × quantity",
-      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/trades` WHERE ABS(quote_volume - price * quantity) > 0.00000001",
-      "operator": "==",
-      "threshold": 0,
-      "severity": "warning"
-    },
-    {
-      "name": "mock_depth_not_empty",
-      "dataset": "mock.silver.depth",
-      "layer": "Silver (mock)",
-      "description": "Le mock depth contient des snapshots",
-      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/depth`",
-      "operator": ">",
-      "threshold": 0,
-      "severity": "critical"
-    },
-    {
-      "name": "mock_depth_spread_valid",
-      "dataset": "mock.silver.depth",
-      "layer": "Silver (mock)",
-      "description": "best_bid < best_ask pour chaque snapshot",
-      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/mock/silver/depth` WHERE best_bid >= best_ask",
-      "operator": "==",
-      "threshold": 0,
-      "severity": "critical"
-    },
     {
       "name": "bronze_trades_not_empty_optional",
       "dataset": "bronze.trades",
@@ -93,15 +13,64 @@
       "optional": true
     },
     {
-      "name": "silver_not_empty_optional",
+      "name": "silver_not_empty",
       "dataset": "silver.trades",
       "layer": "Silver",
-      "description": "Silver trades non vide (si ingéré)",
+      "description": "Silver trades non vide",
       "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/silver/trades`",
       "operator": ">",
       "threshold": 0,
-      "severity": "info",
-      "optional": true
+      "severity": "critical"
+    },
+    {
+      "name": "silver_unique",
+      "dataset": "silver.trades",
+      "layer": "Silver",
+      "description": "trade_id unique par symbole",
+      "sql": "SELECT COUNT(*) - COUNT(DISTINCT symbol, trade_id) AS value FROM delta.`s3a://lakehouse/silver/trades`",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "silver_price_positive",
+      "dataset": "silver.trades",
+      "layer": "Silver",
+      "description": "Tous les prix sont strictement positifs",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/silver/trades` WHERE price IS NULL OR price <= 0",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "silver_quantity_positive",
+      "dataset": "silver.trades",
+      "layer": "Silver",
+      "description": "Toutes les quantités sont strictement positives",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/silver/trades` WHERE quantity IS NULL OR quantity <= 0",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "silver_symbol_valid",
+      "dataset": "silver.trades",
+      "layer": "Silver",
+      "description": "Symboles dans la liste autorisée",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/silver/trades` WHERE symbol IS NULL OR symbol NOT IN ('BTCUSDT','ETHUSDT','BNBUSDT','SOLUSDT')",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "critical"
+    },
+    {
+      "name": "silver_quote_consistent",
+      "dataset": "silver.trades",
+      "layer": "Silver",
+      "description": "quote_volume cohérent avec price × quantity",
+      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/silver/trades` WHERE ABS(quote_volume - price * quantity) > 0.00000001",
+      "operator": "==",
+      "threshold": 0,
+      "severity": "warning"
     },
     {
       "name": "gold_1m_not_empty",
@@ -182,16 +151,6 @@
       "operator": "==",
       "threshold": 0,
       "severity": "critical"
-    },
-    {
-      "name": "gold_5m_orderbook",
-      "dataset": "gold.market_metrics_5m",
-      "layer": "Gold",
-      "description": "order_book_imbalance renseigné",
-      "sql": "SELECT COUNT(*) AS value FROM delta.`s3a://lakehouse/gold/market_metrics_5m` WHERE order_book_imbalance IS NULL",
-      "operator": "==",
-      "threshold": 0,
-      "severity": "warning"
     },
     {
       "name": "gold_1h_not_empty",

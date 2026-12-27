@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import sys
 
 from pyspark.sql import functions as F
 
@@ -36,12 +37,15 @@ def main() -> None:
         .withColumn("ingestion_date", F.to_date("ingestion_timestamp"))
     )
 
+    once = "--once" in sys.argv
+    trigger = {"availableNow": True} if once else {"processingTime": "30 seconds"}
+
     query = (
         bronze.writeStream.format("delta")
         .outputMode("append")
         .option("checkpointLocation", BRONZE_CHECKPOINT)
         .partitionBy("ingestion_date")
-        .trigger(processingTime="30 seconds")
+        .trigger(**trigger)
         .start(BRONZE)
     )
     query.awaitTermination()

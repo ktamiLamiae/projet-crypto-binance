@@ -1,0 +1,34 @@
+# Jobs streaming : démarrés avec le profil core, relancés en cas d'échec.
+x-stream: &stream
+  image: projet-bigdata-binance-airflow
+  profiles: ["core"]
+  networks: [bigdata-net]
+  restart: unless-stopped
+  volumes:
+    - ./spark_jobs:/opt/spark_jobs
+  environment:
+    MINIO_ENDPOINT: ${MINIO_ENDPOINT}
+    MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+    MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+  depends_on: [kafka, minio, spark-master, spark-worker]
+  entrypoint:
+    - /usr/bin/dumb-init
+    - --
+    - /opt/spark/bin/spark-submit
+    - --master
+    - spark://spark-master:7077
+    - --conf
+    - spark.cores.max=1
+    - --conf
+    - spark.executor.memory=1g
+
+services:
+  stream-bronze:
+    <<: *stream
+    command: ["--conf", "spark.driver.host=stream-bronze", "/opt/spark_jobs/bronze_ingest.py"]
+  stream-silver:
+    <<: *stream
+    command: ["--conf", "spark.driver.host=stream-silver", "/opt/spark_jobs/bronze_to_silver.py"]
+  stream-gold:
+    <<: *stream
+    command: ["--conf", "spark.driver.host=stream-gold", "/opt/spark_jobs/build_gold_metrics.py", "--mode", "stream", "--no-depth"]
