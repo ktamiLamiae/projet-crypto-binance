@@ -29,6 +29,7 @@ def main() -> None:
     parser.add_argument("--tracking-uri", default="http://mlflow:5000")
     parser.add_argument("--experiment", default="binance_direction")
     parser.add_argument("--metrics-table", default="s3a://lakehouse/gold/ml_runs")
+    parser.add_argument("--run-id", default=None, help="Run_id précis dans la table de métriques")
     parser.add_argument("--model-path", default="s3a://lakehouse/models/gbt_v1")
     parser.add_argument("--model-version", default="gbt_v1")
     parser.add_argument("--registered-model", default="binance_direction_gbt")
@@ -37,13 +38,10 @@ def main() -> None:
     spark = get_spark("log_mlflow")
     spark.sparkContext.setLogLevel("WARN")
 
-    row = (
-        spark.read.format("delta").load(args.metrics_table)
-        .orderBy(F.col("run_timestamp").desc())
-        .limit(1)
-        .collect()[0]
-        .asDict()
-    )
+    metrics = spark.read.format("delta").load(args.metrics_table)
+    if args.run_id:
+        metrics = metrics.filter(F.col("run_id") == args.run_id)
+    row = metrics.orderBy(F.col("run_timestamp").desc()).limit(1).collect()[0].asDict()
     print(f"Dernier run ML : {row['run_id']} ({row['model_type']})")
     print(f"Modèle         : {args.model_path}")
 

@@ -2,7 +2,9 @@
 
 > Tous les scores de ce document sont calculés sur les données **mock**. Pour la
 > procédure d'entraînement sur les données réelles collectées par NiFi, voir
-> [REAL_DATA_ML.md](REAL_DATA_ML.md).
+> [REAL_DATA_ML.md](REAL_DATA_ML.md). Le premier entraînement réel (klines
+> Binance, 60 jours) est dans
+> [REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md).
 
 **Rôle** : Membre 2 — Analytics & ML  
 **Périmètre** : `build_features.py`, `train_ml_model.py`, `batch_inference.py`  

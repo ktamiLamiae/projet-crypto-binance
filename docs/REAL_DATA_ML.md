@@ -1,5 +1,12 @@
 # Entraîner et évaluer le modèle sur des données réelles
 
+> **Run réel déjà exécuté le 27/12/2026 :** entraînement sur 60 jours de klines
+> Binance réelles (345 600 lignes), GBT retenu avec accuracy test 70,92 % et ROC
+> AUC 0,7879. Voir le rapport complet :
+> [REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md). Le présent
+> document reste le runbook pour un historique NiFi `@trade` ; le rapport décrit
+> la source klines officielle réellement utilisée.
+
 **État actuel : pas encore assez de données réelles.**
 
 Le dernier test NiFi a collecté **35 814 trades réels** sur environ 8 minutes,

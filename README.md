@@ -85,6 +85,7 @@ Documentation :
 - [Superset : cube analytique et dashboard](docs/SUPERSET.md)
 - [NiFi : ingestion réelle Binance → Kafka](docs/NIFI.md)
 - [Entraîner et évaluer le modèle sur données réelles](docs/REAL_DATA_ML.md)
+- [Rapport d'entraînement réel Binance (60 jours, klines 1m)](docs/REAL_MODEL_TRAINING_REPORT.md)
 
 ## Règles Git
 - `main` = stable (démo). Jamais de push direct : une branche par tâche (`feat/m1-nifi`, `feat/m2-gold`, `feat/m3-airflow`) + Pull Request relue par un autre membre.

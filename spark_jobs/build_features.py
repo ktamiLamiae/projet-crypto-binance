@@ -24,27 +24,9 @@ import argparse
 
 from pyspark.sql import Window
 from pyspark.sql import functions as F
-from pyspark.sql.types import DoubleType
+from pyspark.sql.types import DoubleType, StringType, StructField, StructType, TimestampType
 
 from common import get_spark
-
-
-def ema_udf(span: int):
-    """UDF Python : EMA classique avec alpha = 2 / (span + 1)."""
-
-    def _ema(values):
-        if values is None:
-            return None
-        alpha = 2.0 / (span + 1.0)
-        current = None
-        for value in values:
-            if value is None:
-                continue
-            value = float(value)
-            current = value if current is None else alpha * value + (1.0 - alpha) * current
-        return current
-
-    return F.udf(_ema, DoubleType())
 
 
 def parse_args() -> argparse.Namespace:
@@ -104,10 +86,29 @@ def main() -> None:
     df = df.withColumn("sma_5", F.avg("_close").over(w_sma_short))
     df = df.withColumn("sma_15", F.avg("_close").over(w_sma_long))
 
-    # EMA (collect_list + UDF, données déjà triées par window_start)
-    w_all = w.rowsBetween(Window.unboundedPreceding, 0)
-    df = df.withColumn("ema_5", ema_udf(args.ema_short)(F.collect_list("_close").over(w_all)))
-    df = df.withColumn("ema_15", ema_udf(args.ema_long)(F.collect_list("_close").over(w_all)))
+    # EMA : calcul pandas par symbole (O(n) et supporte des historiques longs).
+    # L'ancienne implémentation collectait toute l'historique pour chaque ligne,
+    # ce qui devenait quadratique sur plusieurs semaines de bougies.
+    def compute_ema(pdf):
+        pdf = pdf.sort_values("window_start")
+        pdf["ema_5"] = pdf["_close"].ewm(span=args.ema_short, adjust=False).mean()
+        pdf["ema_15"] = pdf["_close"].ewm(span=args.ema_long, adjust=False).mean()
+        return pdf[["symbol", "window_start", "ema_5", "ema_15"]]
+
+    ema_schema = StructType(
+        [
+            StructField("symbol", StringType(), False),
+            StructField("window_start", TimestampType(), False),
+            StructField("ema_5", DoubleType(), True),
+            StructField("ema_15", DoubleType(), True),
+        ]
+    )
+    ema_df = (
+        df.select("symbol", "window_start", "_close")
+        .groupBy("symbol")
+        .applyInPandas(compute_ema, schema=ema_schema)
+    )
+    df = df.drop("ema_5", "ema_15").join(ema_df, on=["symbol", "window_start"], how="left")
 
     # RSI : moyenne des gains / pertes sur N périodes
     df = df.withColumn("_delta", F.col("_close") - F.lag("_close").over(w))

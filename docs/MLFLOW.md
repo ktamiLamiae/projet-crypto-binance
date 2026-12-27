@@ -91,6 +91,12 @@ Modèle MLflow : runs:/627d9d666d374a3c83d76cfcdaef6b31/model
 Registered as : binance_direction_gbt
 ```
 
+Un second modèle, entraîné sur 60 jours de klines Binance réelles, est enregistré
+séparément : expérience **`binance_direction_real`**, modèle
+**`binance_direction_gbt_real`** version 1 `READY`, run
+`2de1692de76745ba80706e69218d32b7`. Voir
+[REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md).
+
 Interface : **http://localhost:5000**
 
 ---

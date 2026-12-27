@@ -246,6 +246,40 @@ redémarre avec `scripts/nifi_flow.ps1` et les consommateurs avec
 
 Documentation : [docs/NIFI.md](docs/NIFI.md).
 
+### 2.8. Step 7 — premier modèle entraîné sur données réelles
+
+Le flux NiFi ne fournissait que 8 minutes de trades. Pour entraîner un modèle
+crédible, 60 jours de **klines Binance 1 minute** (4 paires, 345 600 lignes) ont
+été collectés depuis l'API publique Binance.
+
+Pipeline exécuté :
+
+```text
+klines réelles → Gold réel → features + label t+5
+→ split chronologique 70/15/15 → GBT et Random Forest
+→ MLflow → prédictions batch
+```
+
+Résultats GBT retenu :
+
+- accuracy test : 0,7092 ;
+- ROC AUC test : 0,7879 ;
+- F1 test : 0,6973 ;
+- baseline majoritaire : 0,5248 ;
+- modèle MLflow `binance_direction_gbt_real` version 1, READY.
+
+Le rapport détaillé — collecte, formules, split, matrices de confusion,
+importances, backtest corrigé et limites — est dans
+[docs/REAL_MODEL_TRAINING_REPORT.md](docs/REAL_MODEL_TRAINING_REPORT.md).
+
+Le backtest historique `ml_runs_real.backtest_*` compose les 4 symboles
+séquentiellement et produit des rendements trompeurs ; les métriques corrigées
+`ew_*` et le rapport doivent être utilisés à la place.
+
+Point de vigilance : le test ne couvre que 9 jours et les labels à 5 minutes se
+chevauchent. Les scores élevés doivent être validés par walk-forward avant toute
+conclusion de rentabilité.
+
 ---
 
 ## 3. Problèmes rencontrés
