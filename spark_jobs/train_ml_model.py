@@ -38,24 +38,13 @@ from pyspark.sql.types import (
     TimestampType,
 )
 
+from build_features_v2 import FEATURE_COLUMNS
 from common import get_spark
 
-ALL_FEATURES = [
-    "return_1m",
-    "log_return_1m",
-    "sma_5",
-    "sma_15",
-    "ema_5",
-    "ema_15",
-    "rsi_14",
-    "volume_sma_5",
-    "volume_ratio",
-    "volatility_1m",
-    "buy_sell_ratio",
-    "order_book_imbalance",
-    "spread",
-    "trade_count",
-]
+# Le modèle v2 réel utilise les features enrichies. Les anciennes features de
+# carnet (order_book_imbalance/spread) restent prises en compte si elles
+# existent dans la table (mock), sinon elles sont ignorées par select_features.
+ALL_FEATURES = FEATURE_COLUMNS + ["order_book_imbalance", "spread"]
 
 METRICS_SCHEMA = StructType(
     [

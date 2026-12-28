@@ -80,10 +80,12 @@ Dans Airflow, la tâche `log_mlflow` du DAG `binance_pipeline` exécute ce scrip
 - enregistrement du modèle `binance_direction_gbt` ;
 - Model Registry : versions créées avec statut `READY`.
 
-Dernier état vérifié : version **3** du modèle `binance_direction_gbt`, statut
-`READY`, créée par le DAG `binance_pipeline` exécuté avec succès dans Airflow.
+Dernier état vérifié : version **3** du modèle `binance_direction_gbt`.
+Ce modèle **et** l'ancien modèle réel `binance_direction_gbt_real` v1 sont
+désormais marqués `INVALID_LABEL_LEAKAGE` : leurs labels utilisaient le prix
+passé à `t-5` au lieu du prix futur à `t+5`. Ils ne doivent plus être utilisés.
 
-Exemple vérifié :
+Ancien exemple historique (marqué invalide après découverte du bug de label) :
 
 ```text
 MLflow run_id : 627d9d666d374a3c83d76cfcdaef6b31
@@ -91,11 +93,17 @@ Modèle MLflow : runs:/627d9d666d374a3c83d76cfcdaef6b31/model
 Registered as : binance_direction_gbt
 ```
 
-Un second modèle, entraîné sur 60 jours de klines Binance réelles, est enregistré
-séparément : expérience **`binance_direction_real`**, modèle
-**`binance_direction_gbt_real`** version 1 `READY`, run
-`2de1692de76745ba80706e69218d32b7`. Voir
-[REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md).
+Le modèle réel corrigé est enregistré séparément :
+
+```text
+Expérience       : binance_direction_real_v2
+Run              : 32658d896cbf4da68af1b2ff91a94ba1
+Modèle enregistré: binance_direction_gbt_real_v2
+Version          : 1 — READY
+Statut           : labels corrigés, signal faible (AUC test 0,5237)
+```
+
+Voir [REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md).
 
 Interface : **http://localhost:5000**
 

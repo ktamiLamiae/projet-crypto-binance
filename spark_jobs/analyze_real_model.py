@@ -29,6 +29,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model-path", required=True)
     parser.add_argument("--output-json", default=None)
     parser.add_argument("--cost-bps", type=float, default=1.0)
+    parser.add_argument("--test-start", default=None, help="Date UTC début test explicite")
+    parser.add_argument("--test-end", default=None, help="Date UTC fin test explicite")
     return parser.parse_args()
 
 
@@ -49,12 +51,18 @@ def main() -> None:
         features.withColumn("label", F.col("label_up_next").cast("int"))
         .dropna(subset=feature_cols + ["label"])
     )
-    train, validation, test = split_time(df, 0.7, 0.15)
-    for label, part in (("train", train), ("validation", validation), ("test", test)):
-        bounds = part.agg(
-            F.min("window_start").alias("debut"), F.max("window_start").alias("fin")
-        ).first()
-        print(f"Plage {label} : {bounds['debut']} -> {bounds['fin']}")
+    if args.test_start:
+        test = df.filter(F.col("window_start") >= F.lit(args.test_start))
+        if args.test_end:
+            test = test.filter(F.col("window_start") <= F.lit(args.test_end))
+        print(f"Test explicite : {args.test_start} -> {args.test_end}")
+    else:
+        train, validation, test = split_time(df, 0.7, 0.15)
+        for label, part in (("train", train), ("validation", validation), ("test", test)):
+            bounds = part.agg(
+                F.min("window_start").alias("debut"), F.max("window_start").alias("fin")
+            ).first()
+            print(f"Plage {label} : {bounds['debut']} -> {bounds['fin']}")
     test_pred = test.join(
         predictions.select("symbol", "window_start", "prediction", "probability"),
         on=["symbol", "window_start"],

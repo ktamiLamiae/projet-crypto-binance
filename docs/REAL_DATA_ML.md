@@ -1,11 +1,13 @@
 # Entraîner et évaluer le modèle sur des données réelles
 
-> **Run réel déjà exécuté le 27/12/2026 :** entraînement sur 60 jours de klines
-> Binance réelles (345 600 lignes), GBT retenu avec accuracy test 70,92 % et ROC
-> AUC 0,7879. Voir le rapport complet :
+> **Run réel corrigé du 28/12/2026 :** 180 jours de klines Binance
+> (1 036 800 lignes), validation walk-forward, GBT `gbt_real_v2` avec
+> accuracy test **51,73 %** et ROC AUC **0,5237**. Le modèle précédent
+> (70,92 % / 0,7879) était invalide à cause d'un label qui pointait vers
+> `t-5` au lieu de `t+5`. Voir le rapport complet :
 > [REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md). Le présent
-> document reste le runbook pour un historique NiFi `@trade` ; le rapport décrit
-> la source klines officielle réellement utilisée.
+> document reste le runbook pour un historique NiFi `@trade` ; le run réel
+> corrigé décrit dans le rapport utilise les klines officielles Binance.
 
 **État actuel : pas encore assez de données réelles.**
 
@@ -13,8 +15,9 @@ Le dernier test NiFi a collecté **35 814 trades réels** sur environ 8 minutes,
 soit seulement **28 lignes Gold 1 min**. C'est suffisant pour valider l'ingestion,
 mais pas pour entraîner ou évaluer un modèle de façon crédible.
 
-Les scores actuels (GBT : accuracy 68,10 %, AUC 0,7420) restent donc ceux du
-**mock**.
+Les anciens scores mock (GBT : accuracy 68,10 %, AUC 0,7420) sont également
+**invalides** : ils ont été calculés avec le même bug de label inversé et ne
+doivent plus être présentés comme performance du modèle.
 
 ---
 
@@ -213,8 +216,9 @@ docker run --rm --network projet-bigdata-binance_bigdata-net `
 - Ne pas entraîner sur les 8 minutes actuelles : le split chronologique et les
   labels t+5 n'auront pas assez de lignes, et les scores ne seront pas
   interprétables.
-- Ne pas comparer directement l'accuracy réelle à 68,10 % sans comparer aussi
-  l'AUC, le F1, la période, les symboles et le régime de marché.
+- Ne pas utiliser les anciens scores de 68,10 % (mock) ou 70,92 % (réel v1) :
+  ils provenaient du bug de label inversé. Le run réel corrigé est décrit dans
+  [REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md).
 - Ne pas oublier que les Gold réels sont sans depth pour l'instant.
 
 ---
@@ -229,5 +233,6 @@ docker run --rm --network projet-bigdata-binance_bigdata-net `
 5. Lire accuracy_test, auc_test, f1_test et le backtest
 ```
 
-Tant que ces étapes ne sont pas faites, **les seuls scores disponibles sont
-ceux du mock**.
+Tant que ces étapes ne sont pas faites, **les anciens scores mock/réels doivent
+être considérés comme invalides**. Le seul résultat corrigé concret est le run
+walk-forward sur klines décrit dans le rapport.

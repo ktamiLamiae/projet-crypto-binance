@@ -1,5 +1,12 @@
 # Step 3 — Feature engineering, MLlib, évaluation et backtest
 
+> **AVERTISSEMENT (28/12/2026).** Les scores historiques affichés dans ce
+> document (mock GBT/RF, 0,7420/0,7853 AUC) ont été calculés avant la correction
+> d'une erreur de jointure du label : le futur `t+5` pointait en réalité vers
+> `t-5`. Ils sont **invalides** et ne doivent pas être utilisés. Le pipeline est
+> corrigé dans `build_features.py` ; le modèle réel testé proprement est décrit
+> dans [REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md).
+
 > Tous les scores de ce document sont calculés sur les données **mock**. Pour la
 > procédure d'entraînement sur les données réelles collectées par NiFi, voir
 > [REAL_DATA_ML.md](REAL_DATA_ML.md). Le premier entraînement réel (klines

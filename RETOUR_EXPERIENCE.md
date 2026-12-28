@@ -246,39 +246,41 @@ redémarre avec `scripts/nifi_flow.ps1` et les consommateurs avec
 
 Documentation : [docs/NIFI.md](docs/NIFI.md).
 
-### 2.8. Step 7 — premier modèle entraîné sur données réelles
+### 2.8. Step 7 — modèle réel v2 corrigé
 
-Le flux NiFi ne fournissait que 8 minutes de trades. Pour entraîner un modèle
-crédible, 60 jours de **klines Binance 1 minute** (4 paires, 345 600 lignes) ont
-été collectés depuis l'API publique Binance.
+Le premier run réel du 27/12 (60 jours, accuracy 70,92 %, AUC 0,7879) était
+**invalide** : la jointure du label sélectionnait `close(t-5)` au lieu de
+`close(t+5)`. La feature `return_5m`, connue au temps `t`, prédisait donc le
+label inversé avec une AUC univariée de 0,99998. Le bug a été corrigé dans
+`build_features.py` et `build_features_v2.py`.
 
-Pipeline exécuté :
+Un second run, propre, a été exécuté le 28/12 :
 
-```text
-klines réelles → Gold réel → features + label t+5
-→ split chronologique 70/15/15 → GBT et Random Forest
-→ MLflow → prédictions batch
-```
+- **180 jours** de klines Binance (4 paires, 1 036 800 lignes) ;
+- 54 features v2 (prix, volume, volatilité, momentum, cross-asset, calendrier) ;
+- **walk-forward 3 folds** de 20 jours avec purge de 5 minutes ;
+- test final de **30 jours** jamais utilisé pour les choix ;
+- configs comparées : GBT base12, GBT v2 50 arbres, GBT v2 profond.
 
-Résultats GBT retenu :
+Résultats honnêtes du modèle retenu `gbt_v2_50` :
 
-- accuracy test : 0,7092 ;
-- ROC AUC test : 0,7879 ;
-- F1 test : 0,6973 ;
-- baseline majoritaire : 0,5248 ;
-- modèle MLflow `binance_direction_gbt_real` version 1, READY.
+- accuracy test : **0,5173** ;
+- ROC AUC test : **0,5237** ;
+- F1 test : 0,4951 ;
+- baseline majoritaire : 0,5156 ;
+- backtest corrigé : **-56,70 %** contre -14,06 % pour le buy & hold.
 
-Le rapport détaillé — collecte, formules, split, matrices de confusion,
-importances, backtest corrigé et limites — est dans
+Le signal est donc très faible et le modèle n'est pas exploitable en trading.
+Les modèles précédents sont marqués `INVALID_LABEL_LEAKAGE` dans MLflow.
+
+Rapport détaillé :
 [docs/REAL_MODEL_TRAINING_REPORT.md](docs/REAL_MODEL_TRAINING_REPORT.md).
+Vue générale :
+[docs/RAPPORT_GENERAL_ENTRAINEMENT_REEL.md](docs/RAPPORT_GENERAL_ENTRAINEMENT_REEL.md).
 
-Le backtest historique `ml_runs_real.backtest_*` compose les 4 symboles
-séquentiellement et produit des rendements trompeurs ; les métriques corrigées
-`ew_*` et le rapport doivent être utilisés à la place.
-
-Point de vigilance : le test ne couvre que 9 jours et les labels à 5 minutes se
-chevauchent. Les scores élevés doivent être validés par walk-forward avant toute
-conclusion de rentabilité.
+Leçon : une petite erreur de jointure temporelle peut créer une apparence de
+performance spectaculaire. Toujours vérifier une ligne de label à la main et
+calculer l'AUC univariée des features candidates.
 
 ---
 

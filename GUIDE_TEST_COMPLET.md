@@ -619,7 +619,7 @@ Après un reset, il faut refaire :
 - [docs/MLFLOW.md](docs/MLFLOW.md)
 - [docs/NIFI.md](docs/NIFI.md)
 - [docs/REAL_DATA_ML.md](docs/REAL_DATA_ML.md)
-- [Rapport d'entraînement réel Binance](docs/REAL_MODEL_TRAINING_REPORT.md)
+- [Rapport technique — modèle réel Binance v2 corrigé](docs/REAL_MODEL_TRAINING_REPORT.md)
 - [docs/SUPERSET.md](docs/SUPERSET.md)
 - [docs/MONITORING.md](docs/MONITORING.md)
 - [docs/SECURITY.md](docs/SECURITY.md)

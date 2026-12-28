@@ -218,5 +218,5 @@ Pour transformer cet historique réel en dataset d'entraînement et évaluer le
 modèle, suivre [REAL_DATA_ML.md](REAL_DATA_ML.md). Les 8 minutes actuelles sont
 insuffisantes pour un entraînement crédible.
 
-Le premier modèle réel a été entraîné sur un historique officiel de klines
-Binance de 60 jours : [REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md).
+Le modèle réel v2 corrigé a été entraîné sur un historique officiel de klines
+Binance de 180 jours : [REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md).

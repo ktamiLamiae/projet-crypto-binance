@@ -139,13 +139,16 @@ def main() -> None:
     # Cible à horizon : jointure sur window_start + horizon
     future = df.select(
         F.col("symbol").alias("_future_symbol"),
-        (F.col("window_start") + F.expr(f"INTERVAL {args.horizon} MINUTES")).alias("_future_window_start"),
+        F.col("window_start").alias("_future_window_start"),
         F.col("_close").alias("_future_close"),
     )
     df = df.join(
         future,
         (df["symbol"] == future["_future_symbol"])
-        & (df["window_start"] == future["_future_window_start"]),
+        & (
+            (df["window_start"] + F.expr(f"INTERVAL {args.horizon} MINUTES"))
+            == future["_future_window_start"]
+        ),
         "left",
     )
     df = df.withColumn(
