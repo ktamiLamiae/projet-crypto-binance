@@ -1,16 +1,14 @@
+apiVersion: 1
 
-global:
-  scrape_interval: 15s
+deleteDatasources:
+  - name: Prometheus
+    orgId: 1
 
-scrape_configs:
-  - job_name: prometheus
-    static_configs:
-      - targets: ["localhost:9090"]
-
-  - job_name: cadvisor
-    static_configs:
-      - targets: ["cadvisor:8080"]
-
-  - job_name: kafka-exporter
-    static_configs:
-      - targets: ["kafka-exporter:9308"]
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false

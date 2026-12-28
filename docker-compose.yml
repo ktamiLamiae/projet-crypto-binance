@@ -80,6 +80,8 @@ services:
       MINIO_ENDPOINT: ${MINIO_ENDPOINT}
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP}
+      KAFKA_TOPIC_TRADES: ${KAFKA_TOPIC_TRADES}
     volumes:
       - ./spark_jobs:/opt/spark_jobs
       - ./mocks:/opt/mocks

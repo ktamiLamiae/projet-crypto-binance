@@ -1,33 +1,15 @@
-"""DAG Airflow — pipeline Binance (Membre 3).
-
-En mode mocks (USE_MOCKS=1), le DAG saute l'ingestion Bronze/Silver et exécute :
-    Gold reprocess -> features -> entraînement MLlib -> inférence.
-
-En mode réel, la tâche `bronze_to_silver` est le job streaming M1. Pour un
-véritable pipeline batch, il faudra la remplacer par un job batch ou la sortir
-du DAG (les streams tournent en service permanent).
-"""
+"""DAG Binance : Gold -> ML -> MLflow -> Gouvernance."""
 from __future__ import annotations
 
 import os
 from datetime import datetime
 
 from airflow import DAG
-from airflow.operators.empty import EmptyOperator
-from airflow.operators.python import BranchPythonOperator
+from airflow.models.param import Param
+from airflow.operators.python import ShortCircuitOperator
 from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOperator
-from airflow.utils.trigger_rule import TriggerRule
 
-USE_MOCKS = os.getenv("USE_MOCKS", "0") == "1"
 MODEL_VERSION = os.getenv("MODEL_VERSION", "gbt_v1")
-
-if USE_MOCKS:
-    SILVER_INPUT = "s3a://lakehouse/mock/silver/trades"
-    DEPTH_INPUT = "s3a://lakehouse/mock/silver/depth"
-else:
-    SILVER_INPUT = "s3a://lakehouse/silver/trades"
-    DEPTH_INPUT = "s3a://lakehouse/silver/depth"
-
 MODEL_PATH = f"s3a://lakehouse/models/{MODEL_VERSION}"
 FEATURES_PATH = "s3a://lakehouse/gold/ml_features_1m"
 
@@ -39,46 +21,15 @@ SPARK_CONF = {
 }
 
 
-def choose_input_mode():
-    return "skip_bronze" if USE_MOCKS else "bronze_to_silver"
-
-
 with DAG(
     dag_id="binance_pipeline",
     start_date=datetime(2025, 1, 1),
-    schedule="@hourly",
+    schedule="0 * * * *",
     catchup=False,
-    tags=["binance", "kappa", "m2"],
+    max_active_runs=1,
+    tags=["binance", "kappa", "reel", "governance"],
+    params={"run_retention": Param(False, type="boolean", description="Lancer VACUUM à la fin")},
 ) as dag:
-    select_mode = BranchPythonOperator(
-        task_id="select_input_mode",
-        python_callable=choose_input_mode,
-    )
-    skip_bronze = EmptyOperator(task_id="skip_bronze")
-
-    # Job streaming M1 : à ne lancer que si l'ingestion réelle est active.
-    bronze_silver = SparkSubmitOperator(
-        task_id="bronze_to_silver",
-        application="/opt/spark_jobs/bronze_to_silver.py",
-        conn_id="spark_default",
-        deploy_mode="client",
-        conf=SPARK_CONF,
-    )
-
-    gold = SparkSubmitOperator(
-        task_id="build_gold_metrics",
-        application="/opt/spark_jobs/build_gold_metrics.py",
-        application_args=[
-            "--mode", "reprocess",
-            "--input-path", SILVER_INPUT,
-            "--depth-path", DEPTH_INPUT,
-        ],
-        conn_id="spark_default",
-        deploy_mode="client",
-        conf=SPARK_CONF,
-        trigger_rule=TriggerRule.NONE_FAILED_MIN_ONE_SUCCESS,
-    )
-
     features = SparkSubmitOperator(
         task_id="build_features",
         application="/opt/spark_jobs/build_features.py",
@@ -132,6 +83,40 @@ with DAG(
         conf=SPARK_CONF,
     )
 
-    select_mode >> [skip_bronze, bronze_silver]
-    [skip_bronze, bronze_silver] >> gold
-    gold >> features >> train >> log_model >> infer
+    quality = SparkSubmitOperator(
+        task_id="run_data_quality",
+        application="/opt/spark_jobs/data_quality.py",
+        application_args=["--rules-path", "/opt/governance/quality_rules.json"],
+        conn_id="spark_default",
+        deploy_mode="client",
+        conf=SPARK_CONF,
+    )
+
+    catalog = SparkSubmitOperator(
+        task_id="publish_catalog_and_lineage",
+        application="/opt/spark_jobs/publish_governance_catalog.py",
+        application_args=[
+            "--catalog-path", "/opt/governance/catalog.json",
+            "--lineage-path", "/opt/governance/lineage.json",
+        ],
+        conn_id="spark_default",
+        deploy_mode="client",
+        conf=SPARK_CONF,
+    )
+
+    retention_gate = ShortCircuitOperator(
+        task_id="check_run_retention",
+        python_callable=lambda **context: bool(context["params"]["run_retention"]),
+    )
+
+    vacuum = SparkSubmitOperator(
+        task_id="retention_vacuum",
+        application="/opt/spark_jobs/retention_vacuum.py",
+        application_args=["--policy-path", "/opt/governance/retention_policy.json"],
+        conn_id="spark_default",
+        deploy_mode="client",
+        conf=SPARK_CONF,
+    )
+
+    features >> train >> log_model >> infer
+    infer >> quality >> catalog >> retention_gate >> vacuum
