@@ -90,6 +90,7 @@ Documentation :
 - [Rapport technique — modèle de risque volatilité 15 min](docs/RISK_MODEL_TECHNICAL_REPORT.md)
 - [Rapport général — modèle réel v2 corrigé](docs/RAPPORT_GENERAL_ENTRAINEMENT_REEL.md)
 - [Rapport technique — modèle réel v2 corrigé (180 jours, klines 1m)](docs/REAL_MODEL_TRAINING_REPORT.md)
+- [Modèle direction v3 — données dérivées et carnet d’ordres (gain marginal, non déployé)](docs/DIRECTION_V3_BOOKDEPTH_REPORT.md)
 
 ## Règles Git
 - `main` = stable (démo). Jamais de push direct : une branche par tâche (`feat/m1-nifi`, `feat/m2-gold`, `feat/m3-airflow`) + Pull Request relue par un autre membre.

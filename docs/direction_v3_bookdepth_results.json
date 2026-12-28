@@ -1,0 +1,284 @@
+{
+  "candidate": "direction_v3_bookdepth_hgb",
+  "status": "research_candidate_not_deployed",
+  "model": {
+    "family": "HistGradientBoostingClassifier",
+    "max_iter": 50,
+    "max_depth": 5,
+    "learning_rate": 0.1,
+    "random_state": 42
+  },
+  "features": {
+    "v2_count": 54,
+    "book_count": 27,
+    "candidate_count": 81,
+    "candidate_columns": [
+      "return_1m",
+      "log_return_1m",
+      "sma_5",
+      "sma_15",
+      "ema_5",
+      "ema_15",
+      "rsi_14",
+      "volume_sma_5",
+      "volume_ratio",
+      "volatility_1m",
+      "buy_sell_ratio",
+      "trade_count",
+      "return_5m",
+      "return_15m",
+      "return_30m",
+      "return_60m",
+      "volatility_5m",
+      "volatility_15m",
+      "volatility_60m",
+      "atr_14",
+      "high_low_range",
+      "close_location",
+      "rsi_7",
+      "rsi_28",
+      "macd",
+      "macd_signal",
+      "macd_hist",
+      "bb_pctb_20",
+      "bb_width_20",
+      "volume_sma_15",
+      "volume_ratio_15",
+      "volume_zscore_60",
+      "trade_count_sma_15",
+      "trade_count_ratio_15",
+      "buy_sell_ratio_sma_5",
+      "buy_volume_share",
+      "vwap_gap",
+      "hour_sin",
+      "hour_cos",
+      "dow_sin",
+      "dow_cos",
+      "market_return_1m",
+      "market_return_15m",
+      "market_volatility_15m",
+      "market_rsi_14",
+      "market_dispersion_1m",
+      "breadth_up_1m",
+      "breadth_up_15m",
+      "btc_return_1m",
+      "btc_return_15m",
+      "btc_rsi_14",
+      "btc_volatility_15m",
+      "relative_return_1m",
+      "relative_return_15m",
+      "bd_imbalance_02",
+      "bd_notional_imbalance_02",
+      "bd_imbalance_1",
+      "bd_notional_imbalance_1",
+      "bd_imbalance_5",
+      "bd_notional_imbalance_5",
+      "bd_total_depth_02",
+      "bd_total_depth_5",
+      "bd_depth_log_02",
+      "bd_depth_log_5",
+      "bd_depth_ratio_02_5",
+      "bd_concentration_bid_02_5",
+      "bd_concentration_ask_02_5",
+      "bd_depth_imbalance_slope",
+      "bd_imbalance_02_ma5",
+      "bd_imbalance_02_ma15",
+      "bd_imbalance_02_diff5",
+      "bd_imbalance_02_z60",
+      "bd_imbalance_1_ma5",
+      "bd_imbalance_1_ma15",
+      "bd_imbalance_1_diff5",
+      "bd_imbalance_1_z60",
+      "bd_imbalance_5_ma5",
+      "bd_imbalance_5_ma15",
+      "bd_imbalance_5_diff5",
+      "bd_imbalance_5_z60",
+      "bd_depth_log_02_z60"
+    ]
+  },
+  "protocol": {
+    "dev_start": "2026-07-02 08:00:00",
+    "dev_end": "2026-11-28 13:25:00",
+    "test_start": "2026-11-28 13:31:00",
+    "test_end": "2026-12-28 13:30:00",
+    "folds": [
+      [
+        "fold1",
+        "2026-09-29 13:20:00",
+        "2026-09-29 13:26:00",
+        "2026-10-19 13:25:00"
+      ],
+      [
+        "fold2",
+        "2026-10-19 13:20:00",
+        "2026-10-19 13:26:00",
+        "2026-11-08 13:25:00"
+      ],
+      [
+        "fold3",
+        "2026-11-08 13:20:00",
+        "2026-11-08 13:26:00",
+        "2026-11-28 13:25:00"
+      ]
+    ],
+    "bookdepth_quality_mask": "2026-09-03 to 2026-09-10 inclusive (features set to NaN)",
+    "bookdepth_incident_source": "https://github.com/binance/binance-public-data/issues/496",
+    "train_rows": 859544,
+    "test_rows": 172800
+  },
+  "validation": {
+    "baseline_v2": [
+      {
+        "fold": "fold1",
+        "train_rows": 513924,
+        "val_rows": 115200,
+        "auc": 0.5219332419957803,
+        "accuracy": 0.5191840277777777,
+        "seconds": 9.7
+      },
+      {
+        "fold": "fold2",
+        "train_rows": 629124,
+        "val_rows": 115200,
+        "auc": 0.5277428238990141,
+        "accuracy": 0.5225607638888888,
+        "seconds": 11.7
+      },
+      {
+        "fold": "fold3",
+        "train_rows": 744324,
+        "val_rows": 115200,
+        "auc": 0.5299732544383977,
+        "accuracy": 0.5225260416666667,
+        "seconds": 11.4
+      }
+    ],
+    "candidate_v3": [
+      {
+        "fold": "fold1",
+        "train_rows": 513924,
+        "val_rows": 115200,
+        "auc": 0.5230892093032355,
+        "accuracy": 0.5187152777777778,
+        "seconds": 9.2
+      },
+      {
+        "fold": "fold2",
+        "train_rows": 629124,
+        "val_rows": 115200,
+        "auc": 0.5303169417556528,
+        "accuracy": 0.5250260416666667,
+        "seconds": 13.4
+      },
+      {
+        "fold": "fold3",
+        "train_rows": 744324,
+        "val_rows": 115200,
+        "auc": 0.5305772492550915,
+        "accuracy": 0.5234461805555556,
+        "seconds": 17.7
+      }
+    ],
+    "mean_baseline_v2_auc": 0.5265497734443974,
+    "mean_candidate_v3_auc": 0.5279944667713267
+  },
+  "test": {
+    "baseline_v2": {
+      "auc": 0.5284546465975052,
+      "pr_auc": 0.508981597418054,
+      "log_loss": 0.6917918564922916,
+      "accuracy": 0.5229976851851852,
+      "balanced_accuracy": 0.5192125857578873,
+      "precision": 0.5097715133985278,
+      "recall": 0.39795467307026033,
+      "f1": 0.446976101337842,
+      "confusion": {
+        "tp": 33310,
+        "fp": 32033,
+        "fn": 50393,
+        "tn": 57064
+      },
+      "positive_rate": 0.4843923611111111,
+      "backtest": {
+        "periods": 8640,
+        "trades": 13112,
+        "hit_rate": 0.5020591824283099,
+        "strategy_return": -0.4672855536855096,
+        "buy_hold_equal_weight_return": -0.14056434786336847,
+        "sharpe_period": -0.036553943388844844,
+        "sharpe_naive": -3.3977475355969147,
+        "max_drawdown": -0.4708295198269068
+      },
+      "seconds": 15.2,
+      "baseline_majority": 0.5156076388888888
+    },
+    "candidate_v3": {
+      "auc": 0.5294187052634057,
+      "pr_auc": 0.5086536099838341,
+      "log_loss": 0.6916223280332313,
+      "accuracy": 0.5237442129629629,
+      "balanced_accuracy": 0.51959223427453,
+      "precision": 0.5111040909808877,
+      "recall": 0.3865811261245117,
+      "f1": 0.44020596817968477,
+      "confusion": {
+        "tp": 32358,
+        "fp": 30952,
+        "fn": 51345,
+        "tn": 58145
+      },
+      "positive_rate": 0.4843923611111111,
+      "backtest": {
+        "periods": 8640,
+        "trades": 12762,
+        "hit_rate": 0.5052499608211879,
+        "strategy_return": -0.44203557691354356,
+        "buy_hold_equal_weight_return": -0.14056434786336847,
+        "sharpe_period": -0.033677613058989586,
+        "sharpe_naive": -3.130388028419618,
+        "max_drawdown": -0.44590074365283316
+      },
+      "seconds": 17.6,
+      "baseline_majority": 0.5156076388888888
+    }
+  },
+  "published_v2": {
+    "auc_test": 0.523710008167599,
+    "accuracy_test": 0.5172743055555555,
+    "test_rows": 172800,
+    "protocol": {
+      "features_path": "s3a://lakehouse/gold/ml_features_real_v2_1m",
+      "rows_model": 1036540,
+      "dev_start": "2026-07-01 14:36:00",
+      "dev_end": "2026-11-28 13:25:00",
+      "test_start": "2026-11-28 13:31:00",
+      "test_end": "2026-12-28 13:30:00",
+      "purge_minutes": 5,
+      "folds": [
+        {
+          "name": "fold1",
+          "train_end": "2026-09-29 13:20:00",
+          "val_start": "2026-09-29 13:26:00",
+          "val_end": "2026-10-19 13:25:00"
+        },
+        {
+          "name": "fold2",
+          "train_end": "2026-10-19 13:20:00",
+          "val_start": "2026-10-19 13:26:00",
+          "val_end": "2026-11-08 13:25:00"
+        },
+        {
+          "name": "fold3",
+          "train_end": "2026-11-08 13:20:00",
+          "val_start": "2026-11-08 13:26:00",
+          "val_end": "2026-11-28 13:25:00"
+        }
+      ]
+    }
+  },
+  "comparison_test_same_rows": {
+    "auc_delta_candidate_minus_hgb_v2": 0.0009640586659005468,
+    "accuracy_delta": 0.0007465277777777279,
+    "auc_delta_candidate_minus_published_v2": 0.005708697095806681
+  }
+}
