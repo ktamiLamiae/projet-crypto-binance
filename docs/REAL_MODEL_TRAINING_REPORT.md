@@ -5,6 +5,10 @@
 **Données :** klines Binance 1 minute, 60 jours, 4 paires  
 **Résultat principal :** accuracy test **70,92 %**, ROC AUC **0,7879**, F1 **0,6973**
 
+> **Version vulgarisée / vue d'ensemble :**
+> [RAPPORT_GENERAL_ENTRAINEMENT_REEL.md](RAPPORT_GENERAL_ENTRAINEMENT_REEL.md).
+> Le présent document est l'annexe technique détaillée.
+
 > Ce rapport décrit l'intégralité de la démarche : collecte, construction Gold,
 > features, labels, split chronologique, entraînement, évaluation, backtest,
 > MLflow, limites et commandes de reproduction.
