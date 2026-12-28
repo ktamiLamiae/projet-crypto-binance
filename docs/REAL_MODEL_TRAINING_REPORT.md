@@ -6,6 +6,11 @@
 **Protocole :** walk-forward 3 folds + test final de 30 jours, avec purge temporelle
 **Résultat honnête :** accuracy test **51,73 %**, ROC AUC **0,5237** — signal très faible
 
+> **Modèle réellement utile :** le modèle de direction ci-dessous reste proche du
+> hasard. Le modèle de **risque de volatilité à 15 minutes** est, lui, performant
+> (AUC 0,8611) : voir
+> [RISK_MODEL_TECHNICAL_REPORT.md](RISK_MODEL_TECHNICAL_REPORT.md).
+
 > **Correction importante.** Le premier entraînement réel du 27/12/2026 avait
 > produit accuracy 70,92 % et AUC 0,7879. Ces chiffres étaient **invalides** :
 > une erreur de jointure transformait la cible « futur t+5 » en « passé t-5 ».

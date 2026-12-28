@@ -5,6 +5,11 @@
 **Données :** 180 jours de klines Binance réelles, 4 paires
 **Modèle :** Gradient Boosted Trees `gbt_real_v2`
 
+> **Modèle réellement utile :** le modèle de direction décrit ici reste proche
+> du hasard. Un modèle de **risque de volatilité à 15 minutes** performant
+> (AUC 0,8611) est décrit dans
+> [RISK_MODEL_GENERAL_REPORT.md](RISK_MODEL_GENERAL_REPORT.md).
+
 ---
 
 ## 1. En bref

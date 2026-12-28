@@ -282,6 +282,39 @@ Leçon : une petite erreur de jointure temporelle peut créer une apparence de
 performance spectaculaire. Toujours vérifier une ligne de label à la main et
 calculer l'AUC univariée des features candidates.
 
+### 2.9. Step 8 — modèle de risque de volatilité
+
+La direction à 5 minutes restant proche du hasard, l'objectif a été déplacé vers
+un problème réellement prévisible : la volatilité des 15 prochaines minutes.
+
+Cible :
+
+```text
+future_vol_15m = stddev des 15 prochains log-rendements 1 minute
+label haute volatilité = future_vol_15m > 75e percentile du train
+```
+
+Protocole : 3 folds walk-forward, purge de 15 minutes, test final de 30 jours.
+Le modèle `risk_gbt_50` est retenu.
+
+Résultats test :
+
+- AUC **0,8611** ;
+- accuracy **77,57 %** ;
+- F1 **0,7872** ;
+- précision **82,53 %** ;
+- rappel **75,25 %** ;
+- balanced accuracy 77,83 % ;
+- baseline persistance : AUC moyenne validation 0,8506, contre 0,8889 pour le GBT.
+
+Le modèle est enregistré dans MLflow sous `binance_risk_volatility_gbt` version 1.
+Il sert au dimensionnement des positions et à la gestion du risque ; ce n'est
+pas un modèle de direction.
+
+Documentation :
+[docs/RISK_MODEL_TECHNICAL_REPORT.md](docs/RISK_MODEL_TECHNICAL_REPORT.md) et
+[docs/RISK_MODEL_GENERAL_REPORT.md](docs/RISK_MODEL_GENERAL_REPORT.md).
+
 ---
 
 ## 3. Problèmes rencontrés

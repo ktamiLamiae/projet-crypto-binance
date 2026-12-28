@@ -85,6 +85,8 @@ Documentation :
 - [Superset : cube analytique et dashboard](docs/SUPERSET.md)
 - [NiFi : ingestion réelle Binance → Kafka](docs/NIFI.md)
 - [Entraîner et évaluer le modèle sur données réelles](docs/REAL_DATA_ML.md)
+- [Rapport général — modèle de risque volatilité 15 min](docs/RISK_MODEL_GENERAL_REPORT.md)
+- [Rapport technique — modèle de risque volatilité 15 min](docs/RISK_MODEL_TECHNICAL_REPORT.md)
 - [Rapport général — modèle réel v2 corrigé](docs/RAPPORT_GENERAL_ENTRAINEMENT_REEL.md)
 - [Rapport technique — modèle réel v2 corrigé (180 jours, klines 1m)](docs/REAL_MODEL_TRAINING_REPORT.md)
 

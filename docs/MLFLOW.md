@@ -105,6 +105,19 @@ Statut           : labels corrigés, signal faible (AUC test 0,5237)
 
 Voir [REAL_MODEL_TRAINING_REPORT.md](REAL_MODEL_TRAINING_REPORT.md).
 
+Le modèle de risque de volatilité est enregistré séparément :
+
+```text
+Expérience        : binance_risk_volatility
+Run               : cd7455e106014c42ae4d2e4355ee7390
+Modèle enregistré : binance_risk_volatility_gbt
+Version           : 1 — READY
+```
+
+Il prédit « volatilité élevée dans les 15 prochaines minutes » (AUC test 0,8611)
+et ne prédit pas la direction du prix. Voir
+[RISK_MODEL_TECHNICAL_REPORT.md](RISK_MODEL_TECHNICAL_REPORT.md).
+
 Interface : **http://localhost:5000**
 
 ---
